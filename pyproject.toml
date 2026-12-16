@@ -13,10 +13,12 @@ dependencies = [
   "scikit-learn",
   "matplotlib",
   "tqdm",
+  "pandas",
 ]
 
 [project.optional-dependencies]
 notebooks = ["jupyter", "ipykernel"]
+cloud = ["anthropic", "openai"]
 dev = ["pytest", "ruff"]
 
 [build-system]

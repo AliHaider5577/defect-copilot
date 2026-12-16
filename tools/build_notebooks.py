@@ -347,6 +347,232 @@ reliable, and built that as a tool the agent can run with human approval."*
 """),
 ]
 
+# --------------------------------------------------------------------------------------------
+nb04 = [
+    md("""
+# 04. Defect descriptions with a vision LLM
+
+**Goal:** when PatchCore flags a part, tell the operator *what kind* of defect it is, in words.
+
+**Design (the important part)**
+1. **PatchCore decides pass/fail.** The LLM only sees parts that are already flagged.
+2. **We measure what can be measured** from the heatmap: location, size, number of spots
+   (`vision/region.py`). The LLM is never asked for numbers.
+3. The LLM picks a defect type from a **closed list** for that product (plus "other"), using a JSON schema.
+   That makes every answer checkable against MVTec's labels.
+4. We test two ways of showing the image (an **ablation**):
+   - `full`: just the whole photo
+   - `boxed_zoom`: the photo with a red box on the flagged area, plus a zoomed crop
+   If the heatmap really helps the LLM, `boxed_zoom` should score higher.
+
+**What we measure:** accuracy and macro-F1 of the defect type, valid-JSON rate, seconds per call,
+and whether the heatmap peak lands on the real defect ("pointing accuracy", no LLM involved).
+
+Default model: `qwen2.5vl:3b` running locally in Ollama (free). To compare with Claude, set
+`DEFECT_COPILOT_LLM=anthropic` and `ANTHROPIC_API_KEY` before starting Jupyter (see README).
+"""),
+    code(SETUP),
+    code("""
+import os, random
+import pandas as pd
+from PIL import Image
+from defect_copilot.llm import get_client, ollama_running
+from defect_copilot.describe import DEFECT_CATALOG, describe_defect
+from defect_copilot.vision.data import load_mvtec, split_normals, to_tensors
+from defect_copilot.vision.metrics import image_auroc, calibrate_threshold
+from defect_copilot.vision.region import region_facts, make_views
+
+PROVIDER = os.environ.get("DEFECT_COPILOT_LLM", "ollama")
+if PROVIDER == "ollama":
+    assert ollama_running(os.environ.get("OLLAMA_HOST", "http://localhost:11434")), "Start the Ollama app first."
+client = get_client(PROVIDER)
+print("LLM:", client.provider, client.model)
+
+CATEGORIES = ["metal_nut", "screw", "tile", "wood"]
+N_PER_TYPE = 6          # defect images per defect type. 6 -> about 120 images. Raise for tighter numbers.
+VIEWS = ["full", "boxed_zoom"]
+config = PatchCoreConfig(backbone="wide_resnet50_2", image_size=256, pretrained=PRETRAINED)
+n_calls = sum(len(DEFECT_CATALOG[c]) for c in CATEGORIES) * N_PER_TYPE * len(VIEWS)
+print(f"{n_calls} LLM calls planned. At ~5-15 s each on an M1, expect {n_calls*5/60:.0f}-{n_calls*15/60:.0f} min.")
+print("Answers are cached in results/04_cache.jsonl, so you can stop and re-run without losing work.")
+"""),
+    md("""
+## Step 1: a PatchCore model per product
+Same recipe as notebook 02: fit on normal images, threshold from held-out normal images only.
+We also record the detection AUROC per product, which is useful on its own.
+"""),
+    code("""
+detectors, detection_rows = {}, []
+for cat in CATEGORIES:
+    train = load_mvtec(DATA / "mvtec_ad", cat, "train")
+    test = load_mvtec(DATA / "mvtec_ad", cat, "test")
+    path = MODELS / f"mvtec_{cat}"
+    if (path / "meta.json").exists():
+        model = PatchCore.load(path)
+    else:
+        fit_set, holdout = split_normals(train, 20, seed=0)
+        x, _, _ = to_tensors(fit_set[:200], config.image_size)
+        model = PatchCore(config).fit(x, source_name=f"mvtec_{cat}")
+        hx, _, _ = to_tensors(holdout, config.image_size)
+        model.threshold = calibrate_threshold(model.predict(hx)[0])
+        model.save(path)
+    tx, ty, _ = to_tensors(test, config.image_size)
+    scores, _ = model.predict(tx)
+    detectors[cat] = model
+    detection_rows.append({"product": cat, "image_auroc": round(image_auroc(ty, scores), 3),
+                           "recall_at_threshold": round(float((scores[ty == 1] >= model.threshold).mean()), 3),
+                           "false_alarm_rate": round(float((scores[ty == 0] >= model.threshold).mean()), 3)})
+    print(detection_rows[-1])
+pd.DataFrame(detection_rows)
+"""),
+    md("""
+## Step 2: pick defect images and compute the measured facts
+Balanced: the same number of images for every defect type, so accuracy is not driven by one common type.
+"""),
+    code("""
+def pointing_hit(facts, mask_path, size):
+    \"\"\"Is the heatmap's hottest point on (or within 3% of the image from) the real defect?\"\"\"
+    m = np.array(Image.open(mask_path).convert("L")) > 0
+    x, y = facts.peak_xy
+    r = max(2, int(0.03 * max(size)))
+    return bool(m[max(0, y - r): y + r + 1, max(0, x - r): x + r + 1].any())
+
+items = []
+for cat in CATEGORIES:
+    test = load_mvtec(DATA / "mvtec_ad", cat, "test")
+    rng = random.Random(0)
+    for dtype in DEFECT_CATALOG[cat]:
+        pool = [s for s in test if s.defect_type == dtype]
+        for s in rng.sample(pool, min(N_PER_TYPE, len(pool))):
+            x, _, _ = to_tensors([s], config.image_size)
+            score, amap = detectors[cat].predict(x)
+            size = Image.open(s.image_path).size
+            facts = region_facts(amap[0], size)
+            items.append({"product": cat, "true_type": dtype, "image": str(s.image_path), "facts": facts,
+                          "score": float(score[0]), "flagged": bool(score[0] >= detectors[cat].threshold),
+                          "pointing_hit": pointing_hit(facts, s.mask_path, size)})
+print(len(items), "defect images selected")
+print(f"Pointing accuracy (heatmap peak on the real defect): {np.mean([i['pointing_hit'] for i in items]):.1%}")
+print(f"Flagged by PatchCore at the calibrated threshold: {np.mean([i['flagged'] for i in items]):.1%}")
+"""),
+    md("""
+## Step 3: ask the LLM (cached)
+We describe **all** selected defect images, including the few PatchCore missed, so the LLM score
+measures the LLM alone. Each answer is cached by (image, view, model).
+"""),
+    code("""
+from tqdm import tqdm
+
+CACHE = RESULTS / "04_cache.jsonl"
+cache = {}
+if CACHE.exists():
+    for line in CACHE.read_text().splitlines():
+        r = json.loads(line); cache[(r["image"], r["view"], r["llm_model"])] = r
+
+model_id = f"{client.provider}:{client.model}"
+rows = []
+for it in tqdm(items):
+    for view in VIEWS:
+        key = (it["image"], view, model_id)
+        if key not in cache:
+            report, res = describe_defect(client, it["image"], it["facts"], it["product"], view=view)
+            r = report.to_dict() | {"image": it["image"], "true_type": it["true_type"],
+                                    "input_tokens": res.input_tokens, "output_tokens": res.output_tokens,
+                                    "attempts": res.attempts, "error": res.error}
+            cache[key] = r
+            with CACHE.open("a") as f:
+                f.write(json.dumps(r) + "\\n")
+        rows.append(cache[key] | {"pointing_hit": it["pointing_hit"], "flagged": it["flagged"]})
+df = pd.DataFrame(rows)
+df["correct"] = df["defect_type"] == df["true_type"]
+df.head()
+"""),
+    md("""
+## Step 4: results
+Chance level = 1 / (number of types for that product), because the test set is balanced.
+"""),
+    code("""
+from sklearn.metrics import f1_score
+
+summary = []
+for view in VIEWS:
+    d = df[df.view == view]
+    summary.append({
+        "view": view,
+        "accuracy": round(d.correct.mean(), 3),
+        "macro_f1": round(f1_score(d.true_type, d.defect_type.fillna("none"), average="macro"), 3),
+        "valid_json_rate": round(d.llm_ok.mean(), 3),
+        "said_other_rate": round((d.defect_type == "other").mean(), 3),
+        "sec_per_call": round(d.llm_seconds.mean(), 1),
+        "n": len(d),
+    })
+chance = np.mean([1 / len(DEFECT_CATALOG[c]) for c in df["product"]])
+print(f"Chance level (random guess): {chance:.3f}")
+pd.DataFrame(summary)
+"""),
+    code("""
+# Accuracy per product and view
+per_product = df.pivot_table(index="product", columns="view", values="correct", aggfunc="mean").round(3)
+per_product["chance"] = [round(1 / len(DEFECT_CATALOG[c]), 3) for c in per_product.index]
+per_product
+"""),
+    code("""
+from sklearn.metrics import confusion_matrix
+
+best_view = max(summary, key=lambda r: r["accuracy"])["view"]
+fig, axes = plt.subplots(1, len(CATEGORIES), figsize=(5 * len(CATEGORIES), 4.5))
+for ax, cat in zip(np.atleast_1d(axes), CATEGORIES):
+    d = df[(df.view == best_view) & (df["product"] == cat)]
+    labels = list(DEFECT_CATALOG[cat]) + ["other"]
+    cm = confusion_matrix(d.true_type, d.defect_type.fillna("other"), labels=labels)
+    ax.imshow(cm, cmap="Blues")
+    ax.set_xticks(range(len(labels)), labels, rotation=45, ha="right", fontsize=8)
+    ax.set_yticks(range(len(labels)), labels, fontsize=8)
+    for i in range(len(labels)):
+        for j in range(len(labels)):
+            if cm[i, j]:
+                ax.text(j, i, cm[i, j], ha="center", va="center", fontsize=8)
+    ax.set_title(f"{cat} ({best_view})"); ax.set_xlabel("LLM said"); ax.set_ylabel("true")
+plt.tight_layout(); plt.savefig(RESULTS / "04_confusion.png", dpi=120); plt.show()
+"""),
+    code("""
+# A few examples: what the LLM saw and what it said
+ex = df[df.view == "boxed_zoom"].groupby("product").head(1)
+fig, axes = plt.subplots(len(ex), 1, figsize=(10, 4.2 * len(ex)))
+for ax, (_, r) in zip(np.atleast_1d(axes), ex.iterrows()):
+    it = next(i for i in items if i["image"] == r["image"])
+    import io
+    ax.imshow(Image.open(io.BytesIO(make_views(r["image"], it["facts"])["boxed_zoom"])))
+    ax.set_title(f"{r['product']} | true: {r['true_type']} | LLM: {r['defect_type']} ({r['confidence']})\\n"
+                 f"{r['visual_description']}", fontsize=9)
+    ax.axis("off")
+plt.tight_layout(); plt.savefig(RESULTS / "04_examples.png", dpi=110); plt.show()
+"""),
+    code("""
+out = {"llm": model_id, "n_per_type": N_PER_TYPE, "chance": round(float(chance), 3),
+       "detection": detection_rows, "description": summary,
+       "per_product": per_product.reset_index().to_dict(orient="records"),
+       "pointing_accuracy": round(float(np.mean([i["pointing_hit"] for i in items])), 3)}
+safe = model_id.replace(":", "_").replace("/", "_")
+(RESULTS / f"04_descriptions_{safe}.json").write_text(json.dumps(out, indent=2))
+df.drop(columns=[c for c in ["bbox"] if c in df]).to_csv(RESULTS / f"04_predictions_{safe}.csv", index=False)
+print("Saved", f"results/04_descriptions_{safe}.json")
+"""),
+    md("""
+## How to read this (write conclusions from YOUR numbers)
+- Compare each product's accuracy with **chance**. Well above chance = the LLM adds real information.
+- `boxed_zoom` vs `full` shows whether **pointing the LLM at the heatmap region** helps. Either answer is a
+  finding worth one line in the README.
+- The confusion matrices show *which* types get mixed up (for example screw thread_side vs thread_top).
+  Those pairs are hard even for people, and are where a bigger model (Claude) may help: run this notebook
+  again with `DEFECT_COPILOT_LLM=anthropic` and compare cost, speed and accuracy.
+- `valid_json_rate` below 1.0 means the small model sometimes breaks the format; the retry handles most cases.
+
+Next: notebook 05, the RAG knowledge base (manuals and incident history).
+"""),
+]
+
 save("01_explore_datasets.ipynb", nb01)
 save("02_patchcore_baseline.ipynb", nb02)
 save("03_few_shot_adaptation.ipynb", nb03)
+save("04_vlm_defect_descriptions.ipynb", nb04)
