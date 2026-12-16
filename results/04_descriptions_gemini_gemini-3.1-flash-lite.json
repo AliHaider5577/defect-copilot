@@ -1,0 +1,78 @@
+{
+  "llm": "gemini:gemini-3.1-flash-lite",
+  "n_per_type": 6,
+  "chance": 0.211,
+  "detection": [
+    {
+      "product": "metal_nut",
+      "image_auroc": 1.0,
+      "recall_at_threshold": 0.978,
+      "false_alarm_rate": 0.0
+    },
+    {
+      "product": "screw",
+      "image_auroc": 0.973,
+      "recall_at_threshold": 0.815,
+      "false_alarm_rate": 0.049
+    },
+    {
+      "product": "tile",
+      "image_auroc": 1.0,
+      "recall_at_threshold": 1.0,
+      "false_alarm_rate": 0.03
+    },
+    {
+      "product": "wood",
+      "image_auroc": 0.989,
+      "recall_at_threshold": 0.983,
+      "false_alarm_rate": 0.368
+    }
+  ],
+  "description": [
+    {
+      "view": "full",
+      "accuracy": 0.614,
+      "macro_f1": 0.569,
+      "valid_json_rate": 1.0,
+      "said_other_rate": 0.026,
+      "sec_per_call": 4.7,
+      "n": 114
+    },
+    {
+      "view": "boxed_zoom",
+      "accuracy": 0.64,
+      "macro_f1": 0.61,
+      "valid_json_rate": 1.0,
+      "said_other_rate": 0.149,
+      "sec_per_call": 5.1,
+      "n": 114
+    }
+  ],
+  "per_product": [
+    {
+      "product": "metal_nut",
+      "boxed_zoom": 0.5,
+      "full": 0.542,
+      "chance": 0.25
+    },
+    {
+      "product": "screw",
+      "boxed_zoom": 0.7,
+      "full": 0.533,
+      "chance": 0.2
+    },
+    {
+      "product": "tile",
+      "boxed_zoom": 0.7,
+      "full": 0.767,
+      "chance": 0.2
+    },
+    {
+      "product": "wood",
+      "boxed_zoom": 0.633,
+      "full": 0.6,
+      "chance": 0.2
+    }
+  ],
+  "pointing_accuracy": 0.939
+}

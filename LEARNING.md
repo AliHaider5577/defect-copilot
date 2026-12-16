@@ -122,3 +122,13 @@ Fill those in from your own runs.
   A long run can be stopped and resumed without paying for or waiting on the same call twice.
 - **Tests without the real model**: a fake LLM class checks the retry logic, and a tiny fake HTTP server checks
   the exact request sent to Ollama. CI stays fast and free.
+
+### 18. Why several LLM providers, and why Gemini by default now
+- A local 3B model plus PatchCore plus Jupyter is too much for an 8 GB MacBook. Moving the LLM to an API keeps the
+  laptop doing only the light part (PatchCore), and makes the run faster.
+- Gemini's free tier costs nothing but has rate limits. The client waits between calls (`GEMINI_MIN_INTERVAL`)
+  and backs off on HTTP 429 ("too many requests") instead of failing. Rate-limit handling is a real production skill.
+- Privacy trade-off to mention in interviews: free-tier prompts may be used by the provider, so this is fine for
+  public data. For real factory images you'd use a paid tier with data protection, or a local model on a bigger
+  machine. Because the code has one interface, switching is a one-line change in `.env`.
+- API keys live in `.env`, which is in `.gitignore`. Never commit a key; if one ever leaks, delete it and create a new one.

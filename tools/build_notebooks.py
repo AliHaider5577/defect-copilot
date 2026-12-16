@@ -368,25 +368,28 @@ nb04 = [
 **What we measure:** accuracy and macro-F1 of the defect type, valid-JSON rate, seconds per call,
 and whether the heatmap peak lands on the real defect ("pointing accuracy", no LLM involved).
 
-Default model: `qwen2.5vl:3b` running locally in Ollama (free). To compare with Claude, set
-`DEFECT_COPILOT_LLM=anthropic` and `ANTHROPIC_API_KEY` before starting Jupyter (see README).
+Which LLM runs is set in the `.env` file (copy `.env.example`): `gemini` (free tier, recommended on an 8 GB Mac),
+`ollama` (local), or `anthropic` / `openai` (paid). Results are saved per model, so you can compare them later.
 """),
     code(SETUP),
     code("""
 import os, random
 import pandas as pd
 from PIL import Image
-from defect_copilot.llm import get_client, ollama_running
+from defect_copilot.llm import get_client, load_env_file, ollama_running
 from defect_copilot.describe import DEFECT_CATALOG, describe_defect
 from defect_copilot.vision.data import load_mvtec, split_normals, to_tensors
 from defect_copilot.vision.metrics import image_auroc, calibrate_threshold
 from defect_copilot.vision.region import region_facts, make_views
 
+print("Settings loaded from:", load_env_file(ROOT))   # reads ROOT/.env (your API key stays out of git)
 PROVIDER = os.environ.get("DEFECT_COPILOT_LLM", "ollama")
 if PROVIDER == "ollama":
     assert ollama_running(os.environ.get("OLLAMA_HOST", "http://localhost:11434")), "Start the Ollama app first."
 client = get_client(PROVIDER)
-print("LLM:", client.provider, client.model)
+check = client.chat_json('Reply with the JSON object {"ok": true}')
+assert check.data, f"LLM connection failed: {check.error} {check.raw[:200]}"
+print(f"LLM: {client.provider} {client.model}  (test call OK in {check.seconds:.1f}s)")
 
 CATEGORIES = ["metal_nut", "screw", "tile", "wood"]
 N_PER_TYPE = 6          # defect images per defect type. 6 -> about 120 images. Raise for tighter numbers.

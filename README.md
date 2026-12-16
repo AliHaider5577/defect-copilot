@@ -39,7 +39,7 @@ operator ◄── report + chat ◄── agent ◄── RAG (manuals, inciden
 - [x] Research and gap report
 - [x] PatchCore from scratch (plain PyTorch, runs on M1) + tests + CI
 - [x] Notebooks 01–03: data exploration, baseline, few-shot adaptation experiment
-- [x] Notebook 04: vision LLM defect descriptions (code ready, local results pending), evaluated against MVTec defect types
+- [x] Notebook 04: vision LLM defect descriptions, evaluated against MVTec defect types (Gemini 3.1 Flash-Lite)
 - [ ] Notebook 05: RAG knowledge base (manuals + incident log) with retrieval evaluation
 - [ ] Notebook 06: agent with tools and human approval
 - [ ] Notebook 07: end-to-end evaluation (accuracy, latency, cost)
@@ -86,6 +86,41 @@ KSDD2 target uses a balanced subset of 100 normal + 100 defective test images.
   make results more stable across seeds (std 0.006 vs 0.023). This is an honest negative result, reported as is.
 - MVTec tile is an easy target (almost 1.0 with one image), so harder targets are planned to stress the method.
 
+### Defect descriptions with a vision LLM (notebook 04)
+
+PatchCore flags the part; Gemini 3.1 Flash-Lite (free tier) names the defect type from a closed list per product.
+Balanced test: 6 images per defect type, 19 types across metal_nut, screw, tile and wood (114 images).
+
+| Metric | Photo only | Photo + red box + zoom |
+|---|---|---|
+| Defect type accuracy (chance = 21%) | 61.4% | **64.0%** |
+| Macro-F1 | 0.57 | **0.61** |
+| Answered "other" | 2.6% | 14.9% |
+| Valid JSON | 100% | 100% |
+| Seconds per call | 4.7 | 5.1 |
+
+| Product | Photo only | Box + zoom | Chance |
+|---|---|---|---|
+| screw | 53% | **70%** | 20% |
+| wood | 60% | 63% | 20% |
+| tile | **77%** | 70% | 20% |
+| metal_nut | **54%** | 50% | 25% |
+
+Heatmap peak lands on the real defect in **93.9%** of images (pointing accuracy, no LLM involved).
+PatchCore detection AUROC on the same products: metal_nut 1.000, screw 0.973, tile 1.000, wood 0.989.
+
+![Confusion matrices](results/04_confusion.png)
+
+**What the error analysis shows**
+- The LLM is about 3x better than chance, but far from perfect: it explains, it never decides pass/fail.
+- Zooming helps **local** defects (screw: +17 points) and hurts **global** ones: an upside-down metal nut ("flip")
+  is a property of the whole part, so with the zoomed view it answered "other" 6 times out of 6.
+- Some types are confused because they look alike or their names overlap: screw thread_top was always called
+  thread_side; tile gray_stroke was often called rough.
+- Known issue: on wood the threshold calibrated from only 20 normal images gives 37% false alarms on the test
+  normals. Planned fix: more held-out normals for calibration.
+- Next iteration: show both views together (whole part + zoom) and sharpen the type definitions, then re-measure.
+
 ## Quick start (macOS, Apple Silicon)
 
 ```bash
@@ -106,12 +141,16 @@ The project talks to every model through one small interface (`src/defect_copilo
 
 | Option | Cost | Setup |
 |---|---|---|
-| **Ollama, local (default)** | free | Install [Ollama](https://ollama.com), then `ollama pull qwen2.5vl:3b` and `ollama pull nomic-embed-text` |
-| Claude (Anthropic) | paid per token | `pip install -e ".[cloud]"`, then `export DEFECT_COPILOT_LLM=anthropic` and `export ANTHROPIC_API_KEY=...` |
-| OpenAI | paid per token | `pip install -e ".[cloud]"`, then `export DEFECT_COPILOT_LLM=openai`, `OPENAI_API_KEY=...` and `OPENAI_MODEL=<a vision model>` |
+| **Gemini, free tier (recommended on an 8 GB laptop)** | free, rate-limited | Free key from [Google AI Studio](https://aistudio.google.com/apikey). Copy `.env.example` to `.env` and paste the key |
+| Ollama, local | free | Install [Ollama](https://ollama.com), `ollama pull qwen2.5vl:3b`, set `DEFECT_COPILOT_LLM=ollama` in `.env` |
+| Claude (Anthropic) | paid per token | `pip install -e ".[cloud]"`, set `DEFECT_COPILOT_LLM=anthropic` and `ANTHROPIC_API_KEY` in `.env` |
+| OpenAI | paid per token | `pip install -e ".[cloud]"`, set `DEFECT_COPILOT_LLM=openai`, `OPENAI_API_KEY`, `OPENAI_MODEL` in `.env` |
 
-Set the variables in the terminal **before** starting Jupyter or VS Code. Every LLM call records its latency
-and token counts, so notebooks can compare quality, speed and cost between providers.
+Note: on Gemini's free tier Google may use prompts to improve its products. That is fine for public datasets like
+MVTec, but a real factory would use a paid tier or a local model for confidential images.
+
+Settings live in `.env` (git-ignored, so keys never reach GitHub). Every LLM call records its latency and token
+counts, so notebooks can compare quality, speed and cost between providers.
 
 ## Repository layout
 
