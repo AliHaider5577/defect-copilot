@@ -1,0 +1,19 @@
+{
+  "dataset": "KSDD2",
+  "backbone": "wide_resnet50_2",
+  "n_train": 200,
+  "image_auroc": 0.9665751474476307,
+  "pixel_auroc": 0.9889556594405762,
+  "at_calibrated_threshold": {
+    "threshold": 4.072909832000732,
+    "recall_defects": 0.7545454545454545,
+    "false_alarm_rate": 0.007829977628635347,
+    "precision": 0.9222222222222223,
+    "tp": 83,
+    "fp": 7,
+    "fn": 27,
+    "tn": 887
+  },
+  "ms_per_image": 52.40395605801586,
+  "best_possible_f1_for_reference": 0.8476190476190476
+}

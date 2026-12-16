@@ -1,0 +1,11 @@
+# data and generated artefacts (datasets have their own licences: never commit them)
+data/*
+!data/README.md
+models/
+results/*.npy
+.venv/
+__pycache__/
+*.egg-info/
+.ipynb_checkpoints/
+.DS_Store
+.env
