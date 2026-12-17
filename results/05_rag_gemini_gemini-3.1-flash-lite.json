@@ -63,12 +63,12 @@
     "k": 3
   },
   "answers": {
-    "answered_when_answerable": 0.921,
+    "answered_when_answerable": 0.974,
     "abstained_when_unanswerable": 1.0,
-    "correct_section_cited": 0.921,
+    "correct_section_cited": 0.974,
     "answers_with_invalid_citations": 0,
-    "failed_calls": 7,
-    "sec_per_answer": 45.5,
-    "tokens_per_answer": 463
+    "failed_calls": 0,
+    "sec_per_answer": 4.0,
+    "tokens_per_answer": 540
   }
 }

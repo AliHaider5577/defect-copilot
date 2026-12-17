@@ -3,6 +3,7 @@ data/*
 !data/README.md
 models/
 results/*.npy
+results/*.db
 .venv/
 __pycache__/
 *.egg-info/

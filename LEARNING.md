@@ -205,3 +205,51 @@ in three manuals; the filter removes the wrong ones before ranking. Cheap and us
   "not answerable" would have made the abstention score look perfect for the wrong reason. Failed calls are now
   excluded and retried; always report how many were excluded.
 - **Embeddings vs keywords, measured:** hit@1 went from 82% (BM25) to 95% (embeddings) on these questions.
+
+---
+
+## Phase 3: the agent (notebook 06)
+
+### 29. Workflow vs agent
+- The **inspection workflow** (`agent/workflow.py`) is a fixed sequence: inspect → describe → severity → manuals →
+  history → recurring rule → log → report. It runs on every part, so it must be predictable, fast and testable.
+  The LLM fills only two steps.
+- The **chat agent** (`agent/chat.py`) is for open questions. There the LLM chooses which tools to call.
+- Rule of thumb: use a workflow when you know the steps; use an agent when the steps depend on the question.
+  Many "agents" in production are really workflows, and that's a good thing.
+
+### 30. The ReAct loop, without a framework
+Each step the LLM returns JSON: either `{"action": "tool", "tool": ..., "args": ...}` or
+`{"action": "final", "answer": ..., "sources": [...]}`. We run the tool, add the result as an "observation", and ask
+again. About 80 lines, works with every provider, and every decision is visible in `steps`.
+Frameworks (LangGraph, etc.) help for bigger graphs; for one loop they hide what you should understand.
+
+### 31. Guardrails that don't depend on the LLM behaving
+- **No dangerous tools exist**: nothing can approve models, delete or write data. Safety by construction beats
+  "please don't" in a prompt.
+- **Read-only SQL in two layers**: only a single SELECT is accepted, and the connection itself is read-only, so even a
+  sneaky `WITH ... DELETE` fails (there's a test for exactly that).
+- **Policy stays in code**: severity (QP-02) is a table, the recurring rule (QP-03) is a SQL count. An LLM
+  shouldn't decide when to stop a production line.
+- **Recoverable errors**: an unknown tool or wrong argument comes back as an error message the model can correct.
+- **Step limit and truncated observations**: the loop can't run forever or flood the prompt.
+
+### 32. Structured data → SQL, with fixed queries first
+The incident history is a table, so the agent gets **parameterised tools** (`incident_summary`, `recent_incidents`)
+for common questions, plus a read-only `sql_query` for the rest. Fixed queries are safer and more reliable; free SQL
+covers the long tail ("which line had the most downtime?").
+
+### 33. Human in the loop (QP-05, QP-06)
+`onboard_new_line` adapts the detector from a few images, measures it on held-out images and registers it as
+**pending**. Only `registry.approve(model_id, approver="<a person>")` activates it, and it refuses names like
+"agent". Every decision is stored with who and when. This is how you'd pass an audit.
+
+### 34. Evaluating an agent
+Score **behaviour**, not just text: did it pick a correct tool, did it refuse what it must refuse (approve, delete),
+did it avoid tools for out-of-scope questions, how many LLM calls and seconds did it take. Normal parts should
+cost **zero** LLM calls; that's a cost argument interviewers like.
+
+### 35. Synthetic incident log with planted patterns
+`tools/make_incident_log.py` generates 168 incidents with a fixed seed, plus three planted patterns (flips on MN-2 in
+November, thread damage on SC-1 in December, regular wood scratches). Planted patterns let you check that the agent
+finds what is really there. Always say clearly that this data is synthetic.

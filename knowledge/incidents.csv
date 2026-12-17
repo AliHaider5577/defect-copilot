@@ -1,0 +1,169 @@
+incident_id,date,line,product,defect_type,root_cause,action,manual_section,downtime_min
+INC-0001,2026-06-01,SC-2,screw,thread_top,chipped rolling die,die replaced,SC-05,0
+INC-0002,2026-06-02,MN-1,metal_nut,scratch,burr on transfer guide rail,guide rail deburred,MN-04,0
+INC-0003,2026-06-02,SC-1,screw,thread_top,chipped rolling die,die replaced,SC-05,15
+INC-0004,2026-06-02,WD-1,wood,scratch,worn sanding belt,sanding belt replaced,WD-05,15
+INC-0005,2026-06-03,MN-1,metal_nut,color,coolant residue after stamping,wash nozzles cleaned,MN-02,10
+INC-0006,2026-06-04,SC-1,screw,manipulated_front,worn pointing tool,pointing tool replaced,SC-01,15
+INC-0007,2026-06-06,MN-1,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,30
+INC-0008,2026-06-07,SC-2,screw,manipulated_front,cut-off knife misaligned,knife re-aligned,SC-01,30
+INC-0009,2026-06-08,SC-1,screw,manipulated_front,cut-off knife misaligned,knife re-aligned,SC-01,60
+INC-0010,2026-06-08,TL-1,tile,gray_stroke,worn conveyor rollers,rollers replaced,TL-03,60
+INC-0011,2026-06-09,SC-1,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,0
+INC-0012,2026-06-12,SC-2,screw,scratch_head,hopper drop too high,drop-height reducer chute fitted,SC-02,15
+INC-0013,2026-06-12,TL-1,tile,rough,damaged guide,guide replaced,TL-05,20
+INC-0014,2026-06-12,WD-1,wood,liquid,water drip from air line,air line drain fixed,WD-04,30
+INC-0015,2026-06-13,WD-1,wood,scratch,worn sanding belt,sanding belt replaced,WD-05,45
+INC-0016,2026-06-16,MN-2,metal_nut,color,coolant residue after stamping,wash nozzles cleaned,MN-02,10
+INC-0017,2026-06-20,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,10
+INC-0018,2026-06-24,SC-2,screw,manipulated_front,worn pointing tool,pointing tool replaced,SC-01,15
+INC-0019,2026-06-25,SC-1,screw,scratch_neck,worn gripper jaw inserts,jaw inserts replaced,SC-03,0
+INC-0020,2026-06-26,WD-1,wood,liquid,water drip from air line,air line drain fixed,WD-04,0
+INC-0021,2026-06-29,MN-2,metal_nut,bent,worn stamping die,die insert reground,MN-01,10
+INC-0022,2026-07-01,WD-1,wood,scratch,worn sanding belt,sanding belt replaced,WD-05,0
+INC-0023,2026-07-02,WD-1,wood,liquid,lacquer drip from applicator,applicator seals replaced,WD-04,0
+INC-0024,2026-07-03,WD-1,wood,scratch,worn sanding belt,sanding belt replaced,WD-05,60
+INC-0025,2026-07-08,WD-1,wood,combined,forklift impact,handling retraining,WD-02,15
+INC-0026,2026-07-12,TL-1,tile,rough,damaged guide,guide replaced,TL-05,0
+INC-0027,2026-07-14,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,10
+INC-0028,2026-07-16,MN-1,metal_nut,bent,press ram misaligned after die change,ram re-aligned (P-14),MN-01,10
+INC-0029,2026-07-16,SC-1,screw,manipulated_front,worn pointing tool,pointing tool replaced,SC-01,20
+INC-0030,2026-07-16,SC-2,screw,scratch_head,hopper drop too high,drop-height reducer chute fitted,SC-02,0
+INC-0031,2026-07-18,SC-1,screw,scratch_head,damaged head-forming punch,punch polished,SC-02,20
+INC-0032,2026-07-19,TL-1,tile,crack,uneven press fill,fill shoe re-levelled,TL-01,90
+INC-0033,2026-07-23,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,0
+INC-0034,2026-07-23,SC-1,screw,thread_side,blank diameter out of tolerance,wire diameter corrected,SC-04,20
+INC-0035,2026-07-23,WD-1,wood,combined,forklift impact,handling retraining,WD-02,60
+INC-0036,2026-07-24,MN-1,metal_nut,flip,orientation sensor dirty,sensor cleaned and re-enabled,MN-03,90
+INC-0037,2026-07-24,SC-1,screw,scratch_neck,worn gripper jaw inserts,jaw inserts replaced,SC-03,10
+INC-0038,2026-07-24,SC-2,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,20
+INC-0039,2026-07-25,MN-2,metal_nut,flip,feeder amplitude too high,amplitude reset to 62 percent,MN-03,10
+INC-0040,2026-07-25,SC-2,screw,manipulated_front,worn pointing tool,pointing tool replaced,SC-01,15
+INC-0041,2026-07-25,TL-1,tile,rough,glaze applied too thin,glaze weight corrected,TL-05,10
+INC-0042,2026-07-26,WD-1,wood,scratch,worn sanding belt,sanding belt replaced,WD-05,0
+INC-0043,2026-07-27,SC-1,screw,thread_top,chipped rolling die,die replaced,SC-05,90
+INC-0044,2026-07-29,SC-1,screw,scratch_head,hopper drop too high,drop-height reducer chute fitted,SC-02,0
+INC-0045,2026-07-29,WD-1,wood,color,sap stain in timber,graded as natural variation,WD-01,15
+INC-0046,2026-07-30,MN-2,metal_nut,bent,press ram misaligned after die change,ram re-aligned (P-14),MN-01,90
+INC-0047,2026-07-30,SC-2,screw,thread_top,chipped rolling die,die replaced,SC-05,60
+INC-0048,2026-07-30,WD-1,wood,hole,loose knot fell out,timber batch checked,WD-03,15
+INC-0049,2026-07-31,TL-1,tile,gray_stroke,pencil marking at sorting,staff reminded of marking rule,TL-03,15
+INC-0050,2026-07-31,WD-1,wood,combined,forklift impact,handling retraining,WD-02,20
+INC-0051,2026-08-01,WD-1,wood,combined,forklift impact,handling retraining,WD-02,20
+INC-0052,2026-08-03,MN-2,metal_nut,scratch,burr on transfer guide rail,guide rail deburred,MN-04,60
+INC-0053,2026-08-03,SC-1,screw,thread_top,debris in die grooves,dies cleaned,SC-05,60
+INC-0054,2026-08-04,MN-2,metal_nut,bent,worn stamping die,die insert reground,MN-01,90
+INC-0055,2026-08-08,SC-1,screw,scratch_neck,worn gripper jaw inserts,jaw inserts replaced,SC-03,0
+INC-0056,2026-08-09,SC-2,screw,manipulated_front,worn pointing tool,pointing tool replaced,SC-01,20
+INC-0057,2026-08-11,MN-1,metal_nut,scratch,metal chips on conveyor,"conveyor vacuumed, chip extraction fixed",MN-04,90
+INC-0058,2026-08-11,SC-2,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,10
+INC-0059,2026-08-12,MN-1,metal_nut,color,coolant residue after stamping,wash nozzles cleaned,MN-02,45
+INC-0060,2026-08-15,SC-2,screw,scratch_neck,worn gripper jaw inserts,jaw inserts replaced,SC-03,30
+INC-0061,2026-08-17,SC-1,screw,scratch_neck,worn gripper jaw inserts,jaw inserts replaced,SC-03,30
+INC-0062,2026-08-19,SC-2,screw,manipulated_front,worn pointing tool,pointing tool replaced,SC-01,60
+INC-0063,2026-08-20,MN-1,metal_nut,scratch,metal chips on conveyor,"conveyor vacuumed, chip extraction fixed",MN-04,15
+INC-0064,2026-08-20,WD-1,wood,scratch,worn sanding belt,sanding belt replaced,WD-05,0
+INC-0065,2026-08-21,TL-1,tile,crack,kiln cooling too fast in zone 3,zone 3 fan speed reduced,TL-01,10
+INC-0066,2026-08-23,SC-1,screw,thread_top,debris in die grooves,dies cleaned,SC-05,15
+INC-0067,2026-08-24,MN-1,metal_nut,flip,orientation sensor dirty,sensor cleaned and re-enabled,MN-03,20
+INC-0068,2026-08-25,TL-1,tile,oil,chain lubrication drip,drip tray installed,TL-04,45
+INC-0069,2026-08-25,WD-1,wood,combined,forklift impact,handling retraining,WD-02,30
+INC-0070,2026-08-26,MN-2,metal_nut,flip,feeder amplitude too high,amplitude reset to 62 percent,MN-03,30
+INC-0071,2026-08-30,SC-2,screw,manipulated_front,worn pointing tool,pointing tool replaced,SC-01,60
+INC-0072,2026-09-01,MN-2,metal_nut,scratch,worn gripper pads,gripper pads replaced,MN-04,30
+INC-0073,2026-09-01,TL-1,tile,crack,kiln cooling too fast in zone 3,zone 3 fan speed reduced,TL-01,0
+INC-0074,2026-09-02,WD-1,wood,liquid,water drip from air line,air line drain fixed,WD-04,90
+INC-0075,2026-09-03,TL-1,tile,oil,hydraulic leak at press,fitting replaced,TL-04,45
+INC-0076,2026-09-03,WD-1,wood,color,sap stain in timber,graded as natural variation,WD-01,0
+INC-0077,2026-09-05,WD-1,wood,scratch,debris on conveyor,conveyor cleaned,WD-05,0
+INC-0078,2026-09-06,MN-1,metal_nut,color,coolant residue after stamping,wash nozzles cleaned,MN-02,60
+INC-0079,2026-09-08,WD-1,wood,combined,forklift impact,handling retraining,WD-02,10
+INC-0080,2026-09-09,MN-2,metal_nut,bent,worn stamping die,die insert reground,MN-01,90
+INC-0081,2026-09-10,MN-2,metal_nut,bent,worn stamping die,die insert reground,MN-01,60
+INC-0082,2026-09-13,TL-1,tile,gray_stroke,pencil marking at sorting,staff reminded of marking rule,TL-03,90
+INC-0083,2026-09-14,SC-2,screw,manipulated_front,worn pointing tool,pointing tool replaced,SC-01,15
+INC-0084,2026-09-14,WD-1,wood,scratch,worn sanding belt,sanding belt replaced,WD-05,45
+INC-0085,2026-09-15,MN-1,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,0
+INC-0086,2026-09-18,TL-1,tile,gray_stroke,worn conveyor rollers,rollers replaced,TL-03,30
+INC-0087,2026-09-19,TL-1,tile,crack,uneven press fill,fill shoe re-levelled,TL-01,90
+INC-0088,2026-09-21,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,0
+INC-0089,2026-09-22,SC-1,screw,scratch_head,hopper drop too high,drop-height reducer chute fitted,SC-02,0
+INC-0090,2026-09-23,MN-2,metal_nut,color,coolant residue after stamping,wash nozzles cleaned,MN-02,45
+INC-0091,2026-09-23,SC-1,screw,thread_top,debris in die grooves,dies cleaned,SC-05,90
+INC-0092,2026-09-24,MN-2,metal_nut,scratch,burr on transfer guide rail,guide rail deburred,MN-04,15
+INC-0093,2026-09-24,TL-1,tile,oil,hydraulic leak at press,fitting replaced,TL-04,45
+INC-0094,2026-09-24,WD-1,wood,scratch,debris on conveyor,conveyor cleaned,WD-05,10
+INC-0095,2026-09-26,MN-2,metal_nut,color,coolant residue after stamping,wash nozzles cleaned,MN-02,0
+INC-0096,2026-09-29,TL-1,tile,oil,hydraulic leak at press,fitting replaced,TL-04,60
+INC-0097,2026-10-01,MN-2,metal_nut,scratch,burr on transfer guide rail,guide rail deburred,MN-04,0
+INC-0098,2026-10-01,SC-1,screw,scratch_head,hopper drop too high,drop-height reducer chute fitted,SC-02,30
+INC-0099,2026-10-01,WD-1,wood,scratch,debris on conveyor,conveyor cleaned,WD-05,10
+INC-0100,2026-10-02,MN-1,metal_nut,bent,part jammed in transfer gripper,"jam cleared, gripper fingers replaced",MN-01,0
+INC-0101,2026-10-03,SC-2,screw,scratch_neck,worn gripper jaw inserts,jaw inserts replaced,SC-03,20
+INC-0102,2026-10-05,SC-2,screw,scratch_head,hopper drop too high,drop-height reducer chute fitted,SC-02,20
+INC-0103,2026-10-09,WD-1,wood,scratch,worn sanding belt,sanding belt replaced,WD-05,30
+INC-0104,2026-10-09,WD-1,wood,scratch,worn sanding belt,sanding belt replaced,WD-05,20
+INC-0105,2026-10-11,MN-2,metal_nut,scratch,burr on transfer guide rail,guide rail deburred,MN-04,0
+INC-0106,2026-10-11,SC-1,screw,manipulated_front,worn pointing tool,pointing tool replaced,SC-01,20
+INC-0107,2026-10-13,SC-2,screw,scratch_head,damaged head-forming punch,punch polished,SC-02,20
+INC-0108,2026-10-14,MN-1,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,60
+INC-0109,2026-10-14,WD-1,wood,color,sap stain in timber,graded as natural variation,WD-01,45
+INC-0110,2026-10-17,SC-1,screw,manipulated_front,cut-off knife misaligned,knife re-aligned,SC-01,60
+INC-0111,2026-10-17,TL-1,tile,oil,chain lubrication drip,drip tray installed,TL-04,60
+INC-0112,2026-10-17,WD-1,wood,liquid,water drip from air line,air line drain fixed,WD-04,0
+INC-0113,2026-10-19,MN-2,metal_nut,scratch,worn gripper pads,gripper pads replaced,MN-04,90
+INC-0114,2026-10-20,MN-1,metal_nut,bent,worn stamping die,die insert reground,MN-01,15
+INC-0115,2026-10-22,TL-1,tile,crack,kiln cooling too fast in zone 3,zone 3 fan speed reduced,TL-01,15
+INC-0116,2026-10-23,SC-2,screw,scratch_head,hopper drop too high,drop-height reducer chute fitted,SC-02,0
+INC-0117,2026-10-24,SC-2,screw,scratch_head,damaged head-forming punch,punch polished,SC-02,0
+INC-0118,2026-10-25,MN-1,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,90
+INC-0119,2026-10-25,SC-1,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,15
+INC-0120,2026-10-25,TL-1,tile,crack,uneven press fill,fill shoe re-levelled,TL-01,20
+INC-0121,2026-10-27,SC-1,screw,scratch_neck,worn gripper jaw inserts,jaw inserts replaced,SC-03,90
+INC-0122,2026-10-28,MN-2,metal_nut,bent,worn stamping die,die insert reground,MN-01,0
+INC-0123,2026-10-28,WD-1,wood,hole,loose knot fell out,timber batch checked,WD-03,0
+INC-0124,2026-10-29,SC-2,screw,scratch_neck,worn gripper jaw inserts,jaw inserts replaced,SC-03,60
+INC-0125,2026-11-01,WD-1,wood,liquid,lacquer drip from applicator,applicator seals replaced,WD-04,0
+INC-0126,2026-11-03,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,20
+INC-0127,2026-11-03,WD-1,wood,scratch,worn sanding belt,sanding belt replaced,WD-05,20
+INC-0128,2026-11-04,SC-1,screw,thread_top,chipped rolling die,die replaced,SC-05,10
+INC-0129,2026-11-05,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,15
+INC-0130,2026-11-07,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,60
+INC-0131,2026-11-09,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,10
+INC-0132,2026-11-11,MN-1,metal_nut,scratch,worn gripper pads,gripper pads replaced,MN-04,90
+INC-0133,2026-11-11,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,0
+INC-0134,2026-11-11,SC-2,screw,scratch_neck,worn gripper jaw inserts,jaw inserts replaced,SC-03,45
+INC-0135,2026-11-11,TL-1,tile,glue_strip,film applicator glue overflow,applicator rollers cleaned,TL-02,45
+INC-0136,2026-11-13,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,30
+INC-0137,2026-11-15,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,10
+INC-0138,2026-11-15,SC-2,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,10
+INC-0139,2026-11-16,MN-1,metal_nut,scratch,metal chips on conveyor,"conveyor vacuumed, chip extraction fixed",MN-04,0
+INC-0140,2026-11-16,MN-2,metal_nut,color,coolant residue after stamping,wash nozzles cleaned,MN-02,15
+INC-0141,2026-11-17,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,0
+INC-0142,2026-11-19,MN-2,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,20
+INC-0143,2026-11-19,SC-1,screw,scratch_neck,worn gripper jaw inserts,jaw inserts replaced,SC-03,0
+INC-0144,2026-11-19,SC-2,screw,thread_side,blank diameter out of tolerance,wire diameter corrected,SC-04,30
+INC-0145,2026-11-21,SC-2,screw,scratch_head,hopper drop too high,drop-height reducer chute fitted,SC-02,90
+INC-0146,2026-11-26,MN-1,metal_nut,flip,orientation wiper worn,orientation wiper replaced,MN-03,20
+INC-0147,2026-11-26,SC-1,screw,thread_top,debris in die grooves,dies cleaned,SC-05,10
+INC-0148,2026-11-27,SC-1,screw,scratch_neck,worn gripper jaw inserts,jaw inserts replaced,SC-03,0
+INC-0149,2026-11-29,SC-1,screw,thread_top,debris in die grooves,dies cleaned,SC-05,20
+INC-0150,2026-12-01,SC-1,screw,thread_side,blank diameter out of tolerance,wire diameter corrected,SC-04,60
+INC-0151,2026-12-01,SC-1,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,90
+INC-0152,2026-12-03,SC-1,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,60
+INC-0153,2026-12-04,MN-2,metal_nut,bent,press ram misaligned after die change,ram re-aligned (P-14),MN-01,30
+INC-0154,2026-12-04,SC-2,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,10
+INC-0155,2026-12-04,TL-1,tile,oil,hydraulic leak at press,fitting replaced,TL-04,30
+INC-0156,2026-12-04,WD-1,wood,hole,loose knot fell out,timber batch checked,WD-03,90
+INC-0157,2026-12-05,SC-1,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,60
+INC-0158,2026-12-05,WD-1,wood,hole,loose knot fell out,timber batch checked,WD-03,60
+INC-0159,2026-12-07,SC-1,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,20
+INC-0160,2026-12-08,MN-2,metal_nut,scratch,burr on transfer guide rail,guide rail deburred,MN-04,0
+INC-0161,2026-12-08,TL-1,tile,oil,hydraulic leak at press,fitting replaced,TL-04,0
+INC-0162,2026-12-09,SC-1,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,0
+INC-0163,2026-12-11,MN-2,metal_nut,bent,part jammed in transfer gripper,"jam cleared, gripper fingers replaced",MN-01,0
+INC-0164,2026-12-11,SC-1,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,0
+INC-0165,2026-12-13,MN-2,metal_nut,bent,press ram misaligned after die change,ram re-aligned (P-14),MN-01,45
+INC-0166,2026-12-13,SC-1,screw,thread_side,rolling dies misaligned,dies re-aligned,SC-04,0
+INC-0167,2026-12-13,WD-1,wood,liquid,water drip from air line,air line drain fixed,WD-04,10
+INC-0168,2026-12-15,MN-1,metal_nut,bent,worn stamping die,die insert reground,MN-01,0
