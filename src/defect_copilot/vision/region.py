@@ -118,3 +118,18 @@ def make_views(image_path, facts: RegionFacts, out_size: int = 448, min_crop: in
         return buf.getvalue()
 
     return {"full": png(full), "boxed_zoom": png(canvas)}
+
+
+def overlay_heatmap(image_path, anomaly_map: np.ndarray, threshold: float | None = None, alpha: float = 0.45):
+    """Photo with the anomaly heatmap on top (for the app and reports). Returns a PIL image.
+    Colours are scaled from the map's median to max(peak, threshold), so a normal part stays mostly blue."""
+    from matplotlib import colormaps
+
+    img = Image.open(image_path).convert("RGB")
+    m = anomaly_map.astype(np.float32)
+    lo = float(np.median(m))
+    hi = max(float(m.max()), float(threshold) if threshold else 0.0, lo + 1e-6)
+    norm = np.clip((m - lo) / (hi - lo), 0, 1)
+    heat = (colormaps["jet"](norm)[..., :3] * 255).astype(np.uint8)
+    heat = Image.fromarray(heat).resize(img.size, Image.BILINEAR)
+    return Image.blend(img, heat, alpha)

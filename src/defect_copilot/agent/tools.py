@@ -45,6 +45,7 @@ class Toolbox:
         self.image_size, self.device = image_size, device
         self._detectors: dict[str, PatchCore] = {}
         self._last_facts: dict[str, object] = {}  # image -> RegionFacts from inspect_image, reused by describe
+        self._last_maps: dict[str, tuple] = {}  # image -> (heatmap, threshold), for the app
 
     # ---------- helpers ----------
     def detector(self, product: str) -> PatchCore:
@@ -73,10 +74,20 @@ class Toolbox:
         score, amap = m.predict(x)
         facts = region_facts(amap[0], Image.open(image_path).size)
         self._last_facts[image_path] = facts
+        self._last_maps[image_path] = (amap[0], float(m.threshold))
         defect = bool(score[0] >= m.threshold)
         return {"image": image_path, "product": product, "score": round(float(score[0]), 3),
                 "threshold": round(float(m.threshold), 3), "verdict": "DEFECT" if defect else "PASS",
                 "location": facts.location if defect else None, "area_percent": facts.area_percent if defect else None}
+
+    def heatmap(self, image_path: str, product: str):
+        """Photo with the heatmap overlaid (PIL image). Not an agent tool: used by the app."""
+        from ..vision.region import overlay_heatmap
+
+        if image_path not in self._last_maps:
+            self.inspect_image(image_path, product)
+        amap, thr = self._last_maps[image_path]
+        return overlay_heatmap(image_path, amap, thr)
 
     def describe(self, image_path: str, product: str) -> dict:
         if image_path not in self._last_facts:

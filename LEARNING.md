@@ -253,3 +253,27 @@ cost **zero** LLM calls; that's a cost argument interviewers like.
 `tools/make_incident_log.py` generates 168 incidents with a fixed seed, plus three planted patterns (flips on MN-2 in
 November, thread damage on SC-1 in December, regular wood scratches). Planted patterns let you check that the agent
 finds what is really there. Always say clearly that this data is synthetic.
+
+---
+
+## Phase 4: the web app and Docker
+
+### 36. Keep UI code thin
+`app.py` has plain handler functions (`run_inspection`, `agent_reply`, `onboard`, `decide`) and a separate
+`build_ui()` that only wires them to Gradio. The handlers are tested without a browser (`tests/test_app.py`).
+If you later swap Gradio for FastAPI + React, the logic stays the same.
+
+### 37. Approvals are UI-only
+Approve and reject have no API endpoint (`api_name=False`); only a person clicking in the app can approve, and the
+registry still refuses names like "agent". Honest limitation: the demo app has no login. In production you'd add
+authentication so the approver's name comes from their account, not a text box.
+
+### 38. Docker decisions
+- CPU-only PyTorch wheels keep the image smaller and run on Apple Silicon and x86.
+- Dependencies are installed before the code is copied, so code changes rebuild in seconds (layer caching).
+- Data, models and results are **mounted volumes**: datasets have licences that forbid redistribution, and models
+  change over time. The image contains only code and the synthetic knowledge base.
+- Secrets come from `--env-file .env` at run time and `.env` is in `.dockerignore`: an API key must never end up
+  inside an image someone could download.
+- Gradio's usage statistics are switched off (`GRADIO_ANALYTICS_ENABLED=False`): no data leaves the factory
+  unless you choose so.

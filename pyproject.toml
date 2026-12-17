@@ -16,9 +16,13 @@ dependencies = [
   "pandas",
 ]
 
+[project.scripts]
+defect-copilot-app = "defect_copilot.app:main"
+
 [project.optional-dependencies]
 notebooks = ["jupyter", "ipykernel"]
 cloud = ["anthropic", "openai"]
+app = ["gradio>=5"]
 dev = ["pytest", "ruff"]
 
 [build-system]
