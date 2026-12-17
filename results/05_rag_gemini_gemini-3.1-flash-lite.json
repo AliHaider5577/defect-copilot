@@ -1,0 +1,74 @@
+{
+  "llm": "gemini:gemini-3.1-flash-lite",
+  "embeddings": "gemini:gemini-embedding-001",
+  "retrieval": [
+    {
+      "method": "bm25",
+      "product_filter": false,
+      "hit@1": 0.816,
+      "hit@3": 0.947,
+      "hit@5": 0.947,
+      "mrr": 0.882,
+      "n": 38
+    },
+    {
+      "method": "bm25",
+      "product_filter": true,
+      "hit@1": 0.842,
+      "hit@3": 0.947,
+      "hit@5": 0.974,
+      "mrr": 0.9,
+      "n": 38
+    },
+    {
+      "method": "dense",
+      "product_filter": false,
+      "hit@1": 0.947,
+      "hit@3": 0.974,
+      "hit@5": 0.974,
+      "mrr": 0.961,
+      "n": 38
+    },
+    {
+      "method": "dense",
+      "product_filter": true,
+      "hit@1": 0.947,
+      "hit@3": 0.974,
+      "hit@5": 0.974,
+      "mrr": 0.961,
+      "n": 38
+    },
+    {
+      "method": "hybrid",
+      "product_filter": false,
+      "hit@1": 0.947,
+      "hit@3": 0.974,
+      "hit@5": 1.0,
+      "mrr": 0.966,
+      "n": 38
+    },
+    {
+      "method": "hybrid",
+      "product_filter": true,
+      "hit@1": 0.947,
+      "hit@3": 0.974,
+      "hit@5": 1.0,
+      "mrr": 0.966,
+      "n": 38
+    }
+  ],
+  "best": {
+    "method": "hybrid",
+    "product_filter": false,
+    "k": 3
+  },
+  "answers": {
+    "answered_when_answerable": 0.921,
+    "abstained_when_unanswerable": 1.0,
+    "correct_section_cited": 0.921,
+    "answers_with_invalid_citations": 0,
+    "failed_calls": 7,
+    "sec_per_answer": 45.5,
+    "tokens_per_answer": 463
+  }
+}

@@ -188,11 +188,16 @@ class GeminiClient(LLMClient):
         usage = out.get("usageMetadata", {})
         return text, usage.get("promptTokenCount", 0), usage.get("candidatesTokenCount", 0)
 
-    def embed(self, texts: list[str], model: str | None = None) -> list[list[float]]:
+    def embed(self, texts: list[str], model: str | None = None, task_type: str | None = None) -> list[list[float]]:
+        """task_type: "RETRIEVAL_DOCUMENT" for knowledge-base text, "RETRIEVAL_QUERY" for questions.
+        Telling the model which side it is embedding improves search quality."""
         model = model or os.environ.get("GEMINI_EMBED_MODEL", "gemini-embedding-001")
         out = []
         for i in range(0, len(texts), 100):  # API accepts up to 100 texts per batch
             reqs = [{"model": f"models/{model}", "content": {"parts": [{"text": t}]}} for t in texts[i : i + 100]]
+            if task_type:
+                for r in reqs:
+                    r["taskType"] = task_type
             res = self._post(f"models/{model}:batchEmbedContents", {"requests": reqs})
             out += [e["values"] for e in res["embeddings"]]
         return out

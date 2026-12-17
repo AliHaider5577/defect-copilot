@@ -40,7 +40,8 @@ operator ◄── report + chat ◄── agent ◄── RAG (manuals, inciden
 - [x] PatchCore from scratch (plain PyTorch, runs on M1) + tests + CI
 - [x] Notebooks 01–03: data exploration, baseline, few-shot adaptation experiment
 - [x] Notebook 04: vision LLM defect descriptions, evaluated against MVTec defect types (Gemini 3.1 Flash-Lite)
-- [ ] Notebook 05: RAG knowledge base (manuals + incident log) with retrieval evaluation
+- [x] Notebook 04b: version 2 of the description step, driven by the v1 error analysis: 64% → 77% accuracy
+- [x] Notebook 05: RAG over maintenance manuals: BM25 vs embeddings vs hybrid, product filter, checked citations, "I don't know" test
 - [ ] Notebook 06: agent with tools and human approval
 - [ ] Notebook 07: end-to-end evaluation (accuracy, latency, cost)
 - [ ] Gradio app, FastAPI, Docker, demo video
@@ -119,7 +120,57 @@ PatchCore detection AUROC on the same products: metal_nut 1.000, screw 0.973, ti
   thread_side; tile gray_stroke was often called rough.
 - Known issue: on wood the threshold calibrated from only 20 normal images gives 37% false alarms on the test
   normals. Planned fix: more held-out normals for calibration.
-- Next iteration: show both views together (whole part + zoom) and sharpen the type definitions, then re-measure.
+
+### Version 2: fixing the errors one by one (notebook 04b)
+
+Same 114 images and heatmaps; only the LLM side changes, one idea per condition.
+
+| Condition | Accuracy | Macro-F1 | Tokens per call |
+|---|---|---|---|
+| A: v1 prompt, photo only | 61.4% | 0.57 | 1,437 |
+| B: v1 prompt, red box + zoom | 64.0% | 0.61 | 1,444 |
+| C: **v2 definitions** + "look at the whole part", box + zoom | 71.1% | 0.65 | 1,518 |
+| D: v2 + **a normal reference image** to compare with | **77.2%** | **0.74** | 2,629 |
+
+| Defect type (6 images each) | A | B | C | D |
+|---|---|---|---|---|
+| metal_nut flip (upside down) | 0% | 0% | 0% | **100%** |
+| screw thread_top | 17% | 0% | **67%** | 50% |
+| screw thread_side | 33% | 67% | **100%** | 67% |
+| tile gray_stroke | 17% | 17% | 0% | 17% |
+
+![Confusion matrices, condition D](results/04b_confusion_best.png)
+
+- **Better definitions** (C) fixed most screw thread confusions.
+- **A normal reference image** (D) is what fixed "flip": the model can only see "upside down" by comparing with a
+  normal part. It costs about 1.7x the tokens of C.
+- **Still unsolved:** tile gray_stroke is mostly called "rough". Reported as an open issue.
+
+**Threshold experiment.** Calibrating on 50 normal images instead of 20 did **not** fix wood's false alarms
+(37% → 32%). The histogram shows why: normal **test** photos of wood score higher than normal **training** photos,
+which is a **data shift**, not a calibration-size problem. For screw and tile, the 50-image threshold caught a few
+outlier training images and became too strict (recall 81% → 57% and 100% → 81%). Lesson: a 99th-percentile
+threshold is sensitive to outliers; in production, calibrate on recent images from the line and review outliers.
+
+![Normal score shift](results/04b_normal_score_shift.png)
+
+### RAG over maintenance manuals (notebook 05)
+
+34 manual sections (synthetic), 42 operator questions: 38 with a known answer section, 4 the manuals can't answer.
+Embeddings: `gemini-embedding-001`.
+
+| Retriever | hit@1 | hit@3 | hit@5 | MRR |
+|---|---|---|---|---|
+| BM25 (keywords) | 81.6% | 94.7% | 94.7% | 0.882 |
+| BM25 + product filter | 84.2% | 94.7% | 97.4% | 0.900 |
+| Dense (embeddings) | **94.7%** | 97.4% | 97.4% | 0.961 |
+| Hybrid (BM25 + dense, RRF) | **94.7%** | **97.4%** | **100%** | **0.966** |
+
+- Embeddings beat keywords on paraphrased questions ("wrong side facing up" vs the "flipped nut" section).
+- The product filter helps BM25 but makes no difference for dense or hybrid here, because the embeddings already
+  tell the product lines apart.
+- Answer quality (cited sections, "I don't know" on unanswerable questions, 0 invented citations) is being
+  re-measured: the first run hit the free tier's daily limit, and failed calls must not be scored.
 
 ## Quick start (macOS, Apple Silicon)
 
@@ -157,7 +208,10 @@ counts, so notebooks can compare quality, speed and cost between providers.
 ```
 src/defect_copilot/vision/   PatchCore, feature extractor, data loaders, metrics, few-shot experiment, heatmap region facts
 src/defect_copilot/llm/      one client for Ollama, Claude and OpenAI (JSON output, retries, usage tracking)
-src/defect_copilot/describe.py  defect description step (closed list of defect types per product)
+src/defect_copilot/describe.py  defect description step (closed list of defect types per product, v1 and v2)
+src/defect_copilot/eval_descriptions.py  reusable evaluation of the description step (resumable cache)
+src/defect_copilot/rag/      knowledge-base loader, BM25, embedding and hybrid retrieval, cited answers
+knowledge/                   synthetic maintenance manuals and 42 evaluation questions
 notebooks/                   numbered, explained notebooks (generated by tools/build_notebooks.py)
 docs/                        research and design documents
 tests/                       fast tests with synthetic data (run in CI)

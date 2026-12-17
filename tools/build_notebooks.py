@@ -575,7 +575,383 @@ Next: notebook 05, the RAG knowledge base (manuals and incident history).
 """),
 ]
 
+# --------------------------------------------------------------------------------------------
+nb04b = [
+    md("""
+# 04b. Version 2: improving the description step from its errors
+
+Notebook 04 (v1) gave **64% accuracy** (chance 21%) and a clear error analysis:
+1. **"flip" (upside-down metal nut) was always answered "other"** when the LLM saw the red box and zoom:
+   flip is about the *whole part*, but the box pointed it at one small area.
+2. **screw thread_top was always called thread_side**, and **tile gray_stroke was often called rough**:
+   the type definitions overlapped.
+3. **wood had 37% false alarms**: the pass/fail threshold came from only 20 normal images.
+
+**Changes in v2 (one idea each, so we can measure each one):**
+| Condition | Prompt and definitions | What the LLM sees | New LLM calls |
+|---|---|---|---|
+| A | v1 | whole photo | 0 (cached from notebook 04) |
+| B | v1 | photo + red box + zoom | 0 (cached) |
+| C | **v2**: clearer definitions + "look at the whole part" | photo + red box + zoom | 114 |
+| D | **v2** | **a normal reference part** + photo + red box + zoom | 114 |
+
+- C vs B measures the effect of **better wording** (prompt engineering).
+- D vs C measures the effect of **showing a normal part to compare with** (visual in-context reference,
+  the same idea that recent research copilots such as AD-Copilot use).
+- Same 114 images as notebook 04, same heatmaps, so only the LLM side changes.
+
+At the end, a separate experiment re-calibrates the thresholds with **50** normal images instead of 20.
+"""),
+    code(SETUP),
+    code("""
+import os
+import pandas as pd
+from tqdm import tqdm
+from PIL import Image
+from defect_copilot.llm import get_client, load_env_file, ollama_running
+from defect_copilot.describe import CATALOGS
+from defect_copilot.eval_descriptions import (Condition, select_items, reference_images, run_conditions,
+                                              summarize, per_type_accuracy)
+from defect_copilot.vision.data import load_mvtec, split_normals, to_tensors
+from defect_copilot.vision.metrics import calibrate_threshold
+
+print("Settings loaded from:", load_env_file(ROOT))
+PROVIDER = os.environ.get("DEFECT_COPILOT_LLM", "ollama")
+if PROVIDER == "ollama":
+    assert ollama_running(os.environ.get("OLLAMA_HOST", "http://localhost:11434")), "Start the Ollama app first."
+client = get_client(PROVIDER)
+check = client.chat_json('Reply with the JSON object {"ok": true}')
+assert check.data, f"LLM connection failed: {check.error} {check.raw[:200]}"
+print(f"LLM: {client.provider} {client.model}  (test call OK in {check.seconds:.1f}s)")
+
+CATEGORIES = ["metal_nut", "screw", "tile", "wood"]
+N_PER_TYPE = 6     # must match notebook 04 to reuse its cached answers
+config = PatchCoreConfig(backbone="wide_resnet50_2", image_size=256, pretrained=PRETRAINED)
+CACHE = RESULTS / "04_cache.jsonl"   # shared with notebook 04: v1 answers are reused, not paid for again
+"""),
+    md("""
+## Step 1: same detectors and same images as notebook 04
+The v1 PatchCore models saved by notebook 04 are loaded (or rebuilt the same way if missing).
+"""),
+    code("""
+detectors = {}
+for cat in CATEGORIES:
+    path = MODELS / f"mvtec_{cat}"
+    if (path / "meta.json").exists():
+        detectors[cat] = PatchCore.load(path)
+    else:
+        train = load_mvtec(DATA / "mvtec_ad", cat, "train")
+        fit_set, holdout = split_normals(train, 20, seed=0)
+        x, _, _ = to_tensors(fit_set[:200], config.image_size)
+        m = PatchCore(config).fit(x, source_name=f"mvtec_{cat}")
+        hx, _, _ = to_tensors(holdout, config.image_size)
+        m.threshold = calibrate_threshold(m.predict(hx)[0])
+        m.save(path)
+        detectors[cat] = m
+
+items = select_items(DATA / "mvtec_ad", CATEGORIES, detectors, N_PER_TYPE, config.image_size, seed=0)
+refs = reference_images(DATA / "mvtec_ad", CATEGORIES)
+print(len(items), "defect images | reference normal images:", {k: Path(v).name for k, v in refs.items()})
+"""),
+    code("""
+# Show the normal reference images the LLM gets in condition D
+fig, axes = plt.subplots(1, len(refs), figsize=(4 * len(refs), 4))
+for ax, (cat, p) in zip(axes, refs.items()):
+    ax.imshow(Image.open(p)); ax.set_title(f"{cat}: normal reference"); ax.axis("off")
+plt.tight_layout(); plt.show()
+"""),
+    md("""
+## Step 2: run the four conditions
+About 228 new LLM calls (C and D). Answers are cached as they arrive; failed calls (for example a rate limit)
+are not cached, so just run this cell again to retry only those.
+"""),
+    code("""
+conditions = [
+    Condition("A: v1, photo only", "full", "v1"),
+    Condition("B: v1, box+zoom", "boxed_zoom", "v1"),
+    Condition("C: v2, box+zoom", "boxed_zoom", "v2"),
+    Condition("D: v2, reference+box+zoom", "ref_boxed_zoom", "v2"),
+]
+df = run_conditions(client, items, conditions, CACHE, references=refs, progress=tqdm)
+summary = summarize(df)
+print("Chance level:", round(float(np.mean([1 / len(CATALOGS['v1'][c]) for c in df['product']])), 3))
+summary
+"""),
+    code("""
+per_product = df.pivot_table(index="product", columns="condition", values="correct", aggfunc="mean", sort=False).round(3)
+per_product
+"""),
+    code("""
+# Did v2 fix the specific v1 errors?
+per_type_accuracy(df, ["flip", "thread_top", "thread_side", "gray_stroke", "rough"])
+"""),
+    code("""
+from sklearn.metrics import confusion_matrix
+
+best = summary.sort_values("accuracy", ascending=False).iloc[0]["condition"]
+fig, axes = plt.subplots(1, len(CATEGORIES), figsize=(5 * len(CATEGORIES), 4.5))
+for ax, cat in zip(axes, CATEGORIES):
+    d = df[(df.condition == best) & (df["product"] == cat)]
+    labels = list(CATALOGS["v1"][cat]) + ["other"]
+    cm = confusion_matrix(d.true_type, d.defect_type.fillna("other"), labels=labels)
+    ax.imshow(cm, cmap="Blues")
+    ax.set_xticks(range(len(labels)), labels, rotation=45, ha="right", fontsize=8)
+    ax.set_yticks(range(len(labels)), labels, fontsize=8)
+    for i in range(len(labels)):
+        for j in range(len(labels)):
+            if cm[i, j]:
+                ax.text(j, i, cm[i, j], ha="center", va="center", fontsize=8)
+    ax.set_title(f"{cat}\\n{best}", fontsize=9); ax.set_xlabel("LLM said"); ax.set_ylabel("true")
+plt.tight_layout(); plt.savefig(RESULTS / "04b_confusion_best.png", dpi=120); plt.show()
+"""),
+    md("""
+## Step 3: the threshold experiment (wood false alarms)
+Re-fit each detector keeping **50** normal training images aside for calibration (instead of 20),
+and compare recall and false-alarm rate on the test set. We also plot the scores of the held-out normal
+training images against the normal **test** images: if they differ, the problem is a shift between the
+training and test photos, not just too few calibration images.
+"""),
+    code("""
+rows, score_sets = [], {}
+for cat in CATEGORIES:
+    train = load_mvtec(DATA / "mvtec_ad", cat, "train")
+    test = load_mvtec(DATA / "mvtec_ad", cat, "test")
+    tx, ty, _ = to_tensors(test, config.image_size)
+    path = MODELS / f"mvtec_{cat}_h50"
+    if (path / "meta.json").exists():
+        m50 = PatchCore.load(path)
+        hold_scores = np.array(m50.history[-1].get("holdout_scores", [])) if m50.history else np.array([])
+    else:
+        fit_set, holdout = split_normals(train, 50, seed=0)
+        x, _, _ = to_tensors(fit_set[:200], config.image_size)
+        m50 = PatchCore(config).fit(x, source_name=f"mvtec_{cat}_h50")
+        hx, _, _ = to_tensors(holdout, config.image_size)
+        hold_scores = m50.predict(hx)[0]
+        m50.threshold = calibrate_threshold(hold_scores)
+        m50.history[-1]["holdout_scores"] = [float(v) for v in hold_scores]
+        m50.save(path)
+    for name, model in (("20 normals (v1)", detectors[cat]), ("50 normals (v2)", m50)):
+        s, _ = model.predict(tx)
+        rows.append({"product": cat, "calibration": name, "threshold": round(model.threshold, 3),
+                     "recall": round(float((s[ty == 1] >= model.threshold).mean()), 3),
+                     "false_alarms": round(float((s[ty == 0] >= model.threshold).mean()), 3)})
+        if name.startswith("50"):
+            score_sets[cat] = (hold_scores, s[ty == 0])
+thr = pd.DataFrame(rows)
+thr
+"""),
+    code("""
+fig, axes = plt.subplots(1, len(CATEGORIES), figsize=(4.5 * len(CATEGORIES), 3.5))
+for ax, cat in zip(axes, CATEGORIES):
+    hold, test_normal = score_sets[cat]
+    if len(hold):
+        ax.hist(hold, bins=20, alpha=0.6, label="held-out normal (train)")
+    ax.hist(test_normal, bins=20, alpha=0.6, label="normal (test)")
+    ax.set_title(cat); ax.legend(fontsize=7)
+plt.tight_layout(); plt.savefig(RESULTS / "04b_normal_score_shift.png", dpi=120); plt.show()
+"""),
+    code("""
+out = {"llm": f"{client.provider}:{client.model}", "conditions": summary.to_dict(orient="records"),
+       "per_product": per_product.reset_index().to_dict(orient="records"),
+       "per_type": per_type_accuracy(df, ["flip", "thread_top", "thread_side", "gray_stroke", "rough"])
+                   .reset_index().to_dict(orient="records"),
+       "thresholds": thr.to_dict(orient="records")}
+safe = out["llm"].replace(":", "_").replace("/", "_")
+(RESULTS / f"04b_v2_{safe}.json").write_text(json.dumps(out, indent=2, default=str))
+print("Saved", f"results/04b_v2_{safe}.json")
+"""),
+    md("""
+## How to read this (write conclusions from YOUR numbers)
+- **C vs B** = effect of better definitions and the "whole part" hint. Check the per-type table: did flip,
+  thread_top and gray_stroke improve, and did anything else get worse?
+- **D vs C** = effect of the normal reference image. It should help most where "different from normal" is the
+  whole story (flip, color). It costs about twice the image tokens, so compare tokens per call too.
+- **Thresholds**: if 50 normals barely change wood's false alarms and the histogram shows test normals scoring
+  higher than training normals, the cause is a **data shift** between training and test photos. In a real factory
+  that means: calibrate on recent images from the line, and re-check the threshold when lighting or material changes.
+- Not every change has to win. Reporting "this idea did not help" with numbers is part of honest engineering.
+"""),
+]
+
+# --------------------------------------------------------------------------------------------
+nb05 = [
+    md("""
+# 05. RAG: answers from the factory's own manuals, with checked citations
+
+**Goal:** after a defect is named (notebook 04), tell the operator the **likely causes and what to do**,
+using the factory's own maintenance manuals, and **cite the exact section** so the advice can be checked.
+
+**Why RAG and not just ask the LLM?** A general LLM doesn't know *this* factory's machines, settings or rules,
+and may invent plausible-sounding advice. RAG (Retrieval-Augmented Generation) first **finds** the relevant
+manual sections, then lets the LLM answer **only from them**.
+
+**Design decisions**
+- **Unstructured text (manuals) → RAG.** Structured data (the incident log: dates, counts) → SQL, in the agent
+  step later. Each kind of data gets the right tool.
+- **Chunks = manual sections** (`## MN-03 Flipped nut`), so each citation points to one self-contained section.
+- **Three retrievers measured**: keyword (BM25), meaning (embeddings), and hybrid (both, merged with RRF).
+- **Product filter**: PatchCore runs per product, so we know which manual applies. We measure if filtering helps.
+- **Checked citations**: the LLM must cite section IDs; code verifies every cited ID was actually retrieved.
+- **"I don't know" is tested**: 4 of the 42 questions have no answer in the manuals; the system must say so.
+
+The knowledge base in `knowledge/` is **synthetic** (written for this demo) and labelled as such.
+"""),
+    code(SETUP),
+    code("""
+import os
+import pandas as pd
+from tqdm import tqdm
+from defect_copilot.llm import get_client, load_env_file
+from defect_copilot.rag import Retriever, answer_question, embedder_for, load_chunks, load_questions, retrieval_metrics
+
+print("Settings loaded from:", load_env_file(ROOT))
+client = get_client(os.environ.get("DEFECT_COPILOT_LLM", "ollama"))
+embed, embed_model = embedder_for(client)
+print("LLM:", client.provider, client.model, "| embeddings:", embed_model)
+
+chunks = load_chunks(ROOT / "knowledge" / "manuals")
+questions = load_questions(ROOT / "knowledge" / "eval_questions.jsonl")
+print(f"{len(chunks)} manual sections, {len(questions)} evaluation questions "
+      f"({sum(1 for q in questions if not q['gold'])} without an answer in the manuals)")
+print("\\nExample chunk:\\n", chunks[3].text[:500])
+"""),
+    md("""
+## Step 1: build the index
+Embeddings for all sections, plus all questions in one batch, are cached in `results/05_embeddings.json`,
+so re-running costs nothing.
+"""),
+    code("""
+t0 = time.time()
+retriever = Retriever(chunks, embed=embed, embed_model=embed_model, cache_path=RESULTS / "05_embeddings.json")
+retriever.cache.get_many(embed, embed_model, [q["question"] for q in questions], "query")  # one batch
+print(f"Index ready in {time.time() - t0:.1f}s | vector size: {retriever.doc_vecs.shape[1]}")
+"""),
+    md("""
+## Step 2: which retriever finds the right section?
+- **hit@k**: a correct section is among the top k results. We give the LLM the top 3, so **hit@3** matters most.
+- **MRR**: 1 / rank of the first correct section, averaged (1.0 = always first).
+"""),
+    code("""
+rows = []
+for method in ["bm25", "dense", "hybrid"]:
+    for use_filter in [False, True]:
+        m = retrieval_metrics(retriever, questions, method, use_filter)
+        rows.append({"method": method, "product_filter": use_filter} | m)
+retrieval_table = pd.DataFrame(rows)
+retrieval_table
+"""),
+    code("""
+# Where does the best setup still fail? (correct section not in the top 3)
+best = retrieval_table.sort_values(["hit@3", "mrr"], ascending=False).iloc[0]
+BEST_METHOD, BEST_FILTER = best["method"], bool(best["product_filter"])
+print(f"Best: {BEST_METHOD}, product filter = {BEST_FILTER}")
+for q in questions:
+    if not q["gold"]:
+        continue
+    got = [c.id for c in retriever.search(q["question"], k=3, method=BEST_METHOD,
+                                          product=q["product"] if BEST_FILTER else None)]
+    if not set(q["gold"]) & set(got):
+        print(f"MISS {q['id']}: {q['question']}\\n   wanted {q['gold']}, got {got}")
+"""),
+    md("""
+## Step 3: answers with citations
+For every question: retrieve the top 3 sections with the best setup, then ask the LLM to answer only from them.
+We check:
+- **answered (answerable questions)**: it gave an answer when the manuals had one
+- **abstained (unanswerable)**: it said "not answerable" for the 4 questions the manuals can't answer
+- **correct section cited**: one of the gold sections is among its citations
+- **invalid citations**: it cited a section it was never given (a made-up source). Should be 0.
+
+Failed calls (for example the free tier's daily limit) are **left out of the scores** and retried on the next run.
+Counting a failed call as "not answerable" would make the abstention score look better than it is.
+"""),
+    code("""
+CACHE05 = RESULTS / "05_answers_cache.jsonl"   # successful answers only; failed calls are retried next run
+model_id = f"{client.provider}:{client.model}"
+done = {}
+if CACHE05.exists():
+    for line in CACHE05.read_text().splitlines():
+        r = json.loads(line); done[(r["id"], r["llm_model"], tuple(r["retrieved"]))] = r
+answers = []
+for q in tqdm(questions):
+    ctx = retriever.search(q["question"], k=3, method=BEST_METHOD, product=q["product"] if BEST_FILTER else None)
+    key = (q["id"], model_id, tuple(c.id for c in ctx))
+    if key in done:
+        answers.append(done[key]); continue
+    out, _ = answer_question(client, q["question"], ctx)
+    row = q | out | {"llm_model": model_id}
+    if out["llm_ok"]:
+        with CACHE05.open("a") as f:
+            f.write(json.dumps(row) + "\\n")
+    answers.append(row)
+A_all = pd.DataFrame(answers)
+A = A_all[A_all.llm_ok]            # failed calls are NOT counted as "not answerable"
+has = A[A.gold.map(len) > 0]
+no = A[A.gold.map(len) == 0]
+rag_summary = {
+    "answered_when_answerable": float(round(has.answerable.mean(), 3)),
+    "abstained_when_unanswerable": float(round((~no.answerable).mean(), 3)),
+    "correct_section_cited": float(round(has.apply(lambda r: bool(set(r.gold) & set(r.citations)), axis=1).mean(), 3)),
+    "answers_with_invalid_citations": int((A.invalid_citations.map(len) > 0).sum()),
+    "n_scored": len(A),
+    "failed_calls_not_scored": int((~A_all.llm_ok).sum()),
+    "sec_per_answer": float(round(A.seconds.mean(), 1)),
+    "tokens_per_answer": int(A.tokens.mean()),
+}
+if rag_summary["failed_calls_not_scored"]:
+    print("Some calls failed (probably the free-tier rate limit). Run this cell again later to retry only those.")
+rag_summary
+"""),
+    code("""
+for qid in ["q02", "q11", "q33", "q39"]:
+    if qid not in set(A.id):
+        continue
+    r = A[A.id == qid].iloc[0]
+    print(f"Q: {r.question}\\nA: {r.answer}\\n   cited {r.citations} | retrieved {r.retrieved} | gold {r.gold}\\n")
+"""),
+    md("""
+## Step 4: connecting to the defect description
+This is what the agent will do automatically: PatchCore flags a part, the vision LLM names the defect type,
+and that becomes the RAG question, filtered to the product's manual.
+"""),
+    code("""
+from defect_copilot.describe import CATALOGS
+
+examples = [("metal_nut", "flip"), ("screw", "thread_top"), ("tile", "gray_stroke"), ("wood", "scratch")]
+for product, dtype in examples:
+    definition = CATALOGS["v2"][product][dtype]
+    question = f"A {product.replace('_', ' ')} was flagged with a '{dtype}' defect ({definition}). What are the likely causes and what should maintenance do?"
+    ctx = retriever.search(question, k=3, method=BEST_METHOD, product=product)
+    out, _ = answer_question(client, question, ctx, context=f"defect type from vision step: {dtype}")
+    print(f"[{product} / {dtype}] cited {out['citations']}\\n{out['answer']}\\n")
+"""),
+    code("""
+out = {"llm": f"{client.provider}:{client.model}", "embeddings": embed_model,
+       "retrieval": retrieval_table.to_dict(orient="records"),
+       "best": {"method": BEST_METHOD, "product_filter": BEST_FILTER, "k": 3},
+       "answers": rag_summary}
+safe = out["llm"].replace(":", "_").replace("/", "_")
+(RESULTS / f"05_rag_{safe}.json").write_text(json.dumps(out, indent=2, default=str))
+A_all.to_csv(RESULTS / f"05_answers_{safe}.csv", index=False)
+print("Saved", f"results/05_rag_{safe}.json")
+"""),
+    md("""
+## How to read this (write conclusions from YOUR numbers)
+- Compare **bm25 vs dense vs hybrid**: keyword search is strong when questions reuse the manual's words;
+  embeddings help with paraphrases ("wrong side up" vs "flipped"). Hybrid usually gets the best of both.
+- The **product filter** removes look-alike sections from other lines (a "scratch" exists in three manuals).
+- **Abstention** matters as much as accuracy: a maintenance assistant that invents an answer is dangerous.
+- **Invalid citations = 0** means every source it names was really given to it. That is checked by code,
+  not by trusting the model.
+
+Next: notebook 06, the agent that ties everything together (inspect, describe, search manuals, query incidents,
+write the report, and ask a human before changing any model).
+"""),
+]
+
 save("01_explore_datasets.ipynb", nb01)
 save("02_patchcore_baseline.ipynb", nb02)
 save("03_few_shot_adaptation.ipynb", nb03)
 save("04_vlm_defect_descriptions.ipynb", nb04)
+save("04b_descriptions_v2.ipynb", nb04b)
+save("05_rag_knowledge_base.ipynb", nb05)

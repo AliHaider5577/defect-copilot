@@ -1,0 +1,175 @@
+{
+  "llm": "gemini:gemini-3.1-flash-lite",
+  "conditions": [
+    {
+      "condition": "A: v1, photo only",
+      "accuracy": 0.614,
+      "macro_f1": 0.569,
+      "said_other": 0.026,
+      "failed_calls": 0,
+      "sec_per_call": 4.7,
+      "tokens_per_call": 1437,
+      "n": 114
+    },
+    {
+      "condition": "B: v1, box+zoom",
+      "accuracy": 0.64,
+      "macro_f1": 0.61,
+      "said_other": 0.149,
+      "failed_calls": 0,
+      "sec_per_call": 5.1,
+      "tokens_per_call": 1444,
+      "n": 114
+    },
+    {
+      "condition": "C: v2, box+zoom",
+      "accuracy": 0.711,
+      "macro_f1": 0.65,
+      "said_other": 0.044,
+      "failed_calls": 0,
+      "sec_per_call": 4.3,
+      "tokens_per_call": 1518,
+      "n": 114
+    },
+    {
+      "condition": "D: v2, reference+box+zoom",
+      "accuracy": 0.772,
+      "macro_f1": 0.737,
+      "said_other": 0.035,
+      "failed_calls": 0,
+      "sec_per_call": 4.5,
+      "tokens_per_call": 2629,
+      "n": 114
+    }
+  ],
+  "per_product": [
+    {
+      "product": "metal_nut",
+      "A: v1, photo only": 0.542,
+      "B: v1, box+zoom": 0.5,
+      "C: v2, box+zoom": 0.583,
+      "D: v2, reference+box+zoom": 0.792
+    },
+    {
+      "product": "screw",
+      "A: v1, photo only": 0.533,
+      "B: v1, box+zoom": 0.7,
+      "C: v2, box+zoom": 0.833,
+      "D: v2, reference+box+zoom": 0.733
+    },
+    {
+      "product": "tile",
+      "A: v1, photo only": 0.767,
+      "B: v1, box+zoom": 0.7,
+      "C: v2, box+zoom": 0.767,
+      "D: v2, reference+box+zoom": 0.833
+    },
+    {
+      "product": "wood",
+      "A: v1, photo only": 0.6,
+      "B: v1, box+zoom": 0.633,
+      "C: v2, box+zoom": 0.633,
+      "D: v2, reference+box+zoom": 0.733
+    }
+  ],
+  "per_type": [
+    {
+      "product": "metal_nut",
+      "true_type": "flip",
+      "A: v1, photo only": 0.0,
+      "B: v1, box+zoom": 0.0,
+      "C: v2, box+zoom": 0.0,
+      "D: v2, reference+box+zoom": 1.0
+    },
+    {
+      "product": "screw",
+      "true_type": "thread_side",
+      "A: v1, photo only": 0.33,
+      "B: v1, box+zoom": 0.67,
+      "C: v2, box+zoom": 1.0,
+      "D: v2, reference+box+zoom": 0.67
+    },
+    {
+      "product": "screw",
+      "true_type": "thread_top",
+      "A: v1, photo only": 0.17,
+      "B: v1, box+zoom": 0.0,
+      "C: v2, box+zoom": 0.67,
+      "D: v2, reference+box+zoom": 0.5
+    },
+    {
+      "product": "tile",
+      "true_type": "gray_stroke",
+      "A: v1, photo only": 0.17,
+      "B: v1, box+zoom": 0.17,
+      "C: v2, box+zoom": 0.0,
+      "D: v2, reference+box+zoom": 0.17
+    },
+    {
+      "product": "tile",
+      "true_type": "rough",
+      "A: v1, photo only": 0.83,
+      "B: v1, box+zoom": 0.83,
+      "C: v2, box+zoom": 0.83,
+      "D: v2, reference+box+zoom": 1.0
+    }
+  ],
+  "thresholds": [
+    {
+      "product": "metal_nut",
+      "calibration": "20 normals (v1)",
+      "threshold": 4.516,
+      "recall": 0.978,
+      "false_alarms": 0.0
+    },
+    {
+      "product": "metal_nut",
+      "calibration": "50 normals (v2)",
+      "threshold": 4.502,
+      "recall": 0.968,
+      "false_alarms": 0.0
+    },
+    {
+      "product": "screw",
+      "calibration": "20 normals (v1)",
+      "threshold": 3.501,
+      "recall": 0.815,
+      "false_alarms": 0.049
+    },
+    {
+      "product": "screw",
+      "calibration": "50 normals (v2)",
+      "threshold": 3.717,
+      "recall": 0.571,
+      "false_alarms": 0.024
+    },
+    {
+      "product": "tile",
+      "calibration": "20 normals (v1)",
+      "threshold": 3.66,
+      "recall": 1.0,
+      "false_alarms": 0.03
+    },
+    {
+      "product": "tile",
+      "calibration": "50 normals (v2)",
+      "threshold": 4.897,
+      "recall": 0.81,
+      "false_alarms": 0.0
+    },
+    {
+      "product": "wood",
+      "calibration": "20 normals (v1)",
+      "threshold": 3.819,
+      "recall": 0.983,
+      "false_alarms": 0.368
+    },
+    {
+      "product": "wood",
+      "calibration": "50 normals (v2)",
+      "threshold": 3.732,
+      "recall": 0.983,
+      "false_alarms": 0.316
+    }
+  ]
+}

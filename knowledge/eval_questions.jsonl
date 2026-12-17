@@ -1,0 +1,42 @@
+{"id": "q01", "question": "The nut's outline isn't symmetric anymore, one tab is deformed. What should I check?", "product": "metal_nut", "gold": ["MN-01"]}
+{"id": "q02", "question": "Nuts keep arriving with the wrong side facing up. Why?", "product": "metal_nut", "gold": ["MN-03"]}
+{"id": "q03", "question": "What feeder amplitude should the bowl feeder run at?", "product": "metal_nut", "gold": ["MN-05", "MN-03"]}
+{"id": "q04", "question": "There's a bluish tint on some nuts after they sat in storage. Cause?", "product": "metal_nut", "gold": ["MN-02"]}
+{"id": "q05", "question": "Thin shiny lines appear on the nut surface. Where do they come from?", "product": "metal_nut", "gold": ["MN-04"]}
+{"id": "q06", "question": "How often do the transfer gripper pads need replacing?", "product": "metal_nut", "gold": ["MN-05", "MN-04"]}
+{"id": "q07", "question": "Can upside-down nuts be put back into production?", "product": "metal_nut", "gold": ["MN-03"]}
+{"id": "q08", "question": "The screw tips are cut short. What could be wrong?", "product": "screw", "gold": ["SC-01"]}
+{"id": "q09", "question": "Dents on top of the screw heads, what's the likely reason?", "product": "screw", "gold": ["SC-02"]}
+{"id": "q10", "question": "The thread profile looks flattened along the edge of the screw.", "product": "screw", "gold": ["SC-04"]}
+{"id": "q11", "question": "Marks on the thread but the outline of the thread is fine. What should maintenance look at?", "product": "screw", "gold": ["SC-05"]}
+{"id": "q12", "question": "What's the allowed blank diameter range?", "product": "screw", "gold": ["SC-06", "SC-04"]}
+{"id": "q13", "question": "Scratches just under the head on the plain shank.", "product": "screw", "gold": ["SC-03"]}
+{"id": "q14", "question": "How high can screws fall into the hopper?", "product": "screw", "gold": ["SC-06", "SC-02"]}
+{"id": "q15", "question": "How often should the thread rolling dies be cleaned?", "product": "screw", "gold": ["SC-05"]}
+{"id": "q16", "question": "Tiles come out of the kiln with fine cracks. What do I adjust?", "product": "tile", "gold": ["TL-01"]}
+{"id": "q17", "question": "Sticky residue like tape on the tile surface.", "product": "tile", "gold": ["TL-02"]}
+{"id": "q18", "question": "Grey pencil-like marks on tiles, can they be removed?", "product": "tile", "gold": ["TL-03"]}
+{"id": "q19", "question": "A dark greasy spot on the tile. Is it scrap?", "product": "tile", "gold": ["TL-04"]}
+{"id": "q20", "question": "Part of the glaze surface looks scraped and coarse.", "product": "tile", "gold": ["TL-05"]}
+{"id": "q21", "question": "What is the kiln peak temperature supposed to be?", "product": "tile", "gold": ["TL-06"]}
+{"id": "q22", "question": "Black deposits from the rollers end up on the tiles.", "product": "tile", "gold": ["TL-03"]}
+{"id": "q23", "question": "What glaze weight per tile is the target?", "product": "tile", "gold": ["TL-06", "TL-05"]}
+{"id": "q24", "question": "Small round holes in the wood panels. Which station should I check?", "product": "wood", "gold": ["WD-03"]}
+{"id": "q25", "question": "Scratch lines across the grain after sanding.", "product": "wood", "gold": ["WD-05"]}
+{"id": "q26", "question": "Water drop marks on the panels.", "product": "wood", "gold": ["WD-04"]}
+{"id": "q27", "question": "A panel has a hole and a scratch in the same corner, what happened?", "product": "wood", "gold": ["WD-02"]}
+{"id": "q28", "question": "Darker patches of colour but the surface isn't damaged.", "product": "wood", "gold": ["WD-01"]}
+{"id": "q29", "question": "How many hours does a sanding belt last?", "product": "wood", "gold": ["WD-06", "WD-05"]}
+{"id": "q30", "question": "Panels near the windows change colour, is that a problem?", "product": "wood", "gold": ["WD-01"]}
+{"id": "q31", "question": "The camera rejected a part that looks fine to me. What do I do with it?", "product": null, "gold": ["QP-01"]}
+{"id": "q32", "question": "When do I have to stop the line?", "product": null, "gold": ["QP-02", "QP-03"]}
+{"id": "q33", "question": "We've had the same defect three times this shift.", "product": null, "gold": ["QP-03"]}
+{"id": "q34", "question": "How many normal images do I need to recalibrate the threshold?", "product": null, "gold": ["QP-04"]}
+{"id": "q35", "question": "We're starting a new product next week. How do we set up inspection?", "product": null, "gold": ["QP-05"]}
+{"id": "q36", "question": "Can the AI change its own threshold?", "product": null, "gold": ["QP-06"]}
+{"id": "q37", "question": "How long do we keep the inspection records?", "product": null, "gold": ["QP-07"]}
+{"id": "q38", "question": "A stain that can be cleaned off, do I need to tell anyone?", "product": null, "gold": ["QP-02"]}
+{"id": "q39", "question": "What is the warranty period we give customers?", "product": null, "gold": []}
+{"id": "q40", "question": "Who is the plant manager on the night shift?", "product": null, "gold": []}
+{"id": "q41", "question": "How do I reset the password of the camera PC?", "product": null, "gold": []}
+{"id": "q42", "question": "What is the price of one box of screws?", "product": "screw", "gold": []}

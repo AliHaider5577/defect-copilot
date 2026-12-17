@@ -132,3 +132,76 @@ Fill those in from your own runs.
   public data. For real factory images you'd use a paid tier with data protection, or a local model on a bigger
   machine. Because the code has one interface, switching is a one-line change in `.env`.
 - API keys live in `.env`, which is in `.gitignore`. Never commit a key; if one ever leaks, delete it and create a new one.
+
+---
+
+## Phase 2a v2: improving from errors (notebook 04b)
+
+### 19. Error analysis first, then targeted fixes
+v1's confusion matrices showed *which* mistakes happened, so each v2 change targets one of them:
+- clearer definitions where types overlapped (screw thread_top vs thread_side, tile gray_stroke vs rough),
+- a "look at the whole part" hint, because "flip" is about the whole nut, not the boxed spot,
+- a **normal reference image** next to the flagged part ("visual in-context comparison"), so the model can see
+  what "normal" looks like. Research copilots like AD-Copilot use the same idea.
+Each change is a separate condition (A, B, C, D), so the effect of each one can be measured on its own.
+Keep v1 in the code: results must stay reproducible after you improve things.
+
+### 20. Threshold calibration and data shift
+More calibration images (50 instead of 20) reduce noise in the threshold. If false alarms stay high, compare the
+scores of held-out training normals and test normals: if test normals score higher, the photos changed
+(lighting, material batch). That's **data shift**, and the real fix is calibrating on recent images from the line.
+
+### 21. Don't cache failures
+Only successful LLM answers are cached. A rate-limited or failed call is retried on the next run instead of being
+stored as a wrong answer, which would silently lower the measured accuracy.
+
+---
+
+## Phase 2b: RAG over maintenance manuals (notebook 05)
+
+### 22. RAG in one sentence
+Retrieve the relevant sections first, then let the LLM answer **only** from them. The LLM brings language skills;
+the documents bring facts about *this* factory.
+
+### 23. Right tool for each kind of data
+Manuals are free text → RAG. The incident log (dates, lines, counts) is structured → SQL queries in the agent
+step. Putting tables into a vector database is a common beginner mistake: you can't count or filter reliably that way.
+
+### 24. Chunking by section
+Each `## MN-03 Title` section is one chunk. Sections are short and self-contained, so no splitting is needed, and the
+ID is a citation a person can look up. Fixed-size chunks would cut procedures in half and make citations vague.
+
+### 25. Three retrievers, measured
+- **BM25** (keyword): strong when the question reuses the document's words; fails on paraphrases
+  ("wrong side facing up" never says "flipped").
+- **Dense** (embeddings): matches meaning; can miss exact terms like setting names.
+- **Hybrid with Reciprocal Rank Fusion**: score = sum of 1/(60 + rank) over both lists. Uses ranks, not raw scores,
+  so the two methods don't need to be on the same scale.
+- Gemini embeddings get a **task type** (document vs query), which improves retrieval.
+- Embeddings are cached on disk: the 34 sections are embedded once.
+
+### 26. Metadata filtering
+The vision step knows the product, so search only that product's manual plus general procedures. "Scratch" exists
+in three manuals; the filter removes the wrong ones before ranking. Cheap and usually a big win.
+
+### 27. Evaluating RAG honestly
+- **Retrieval**: hit@k (right section in the top k) and MRR (how high it ranks), on 38 questions with known answers.
+- **Answers**: did it answer when it could, did it say "not answerable" for the 4 questions the manuals can't
+  answer (abstention), did it cite a correct section, and did it cite anything it wasn't given
+  (`invalid_citations`, checked by code).
+- The questions are written to include paraphrases, so the test isn't just word matching.
+
+### 28. Lessons from the real runs (write these in your own words for interviews)
+- **One change per condition pays off.** v1 → v2 went from 64% to 77%, and because each idea was a separate
+  condition, we know *which* idea fixed *which* error (definitions fixed screw threads, the reference image fixed
+  "flip"). Without that, you'd only know "something helped".
+- **Every gain has a cost.** The reference image adds about 1,100 tokens per call. On a paid API that's real money
+  per inspected part, so you'd only use it for products where it helps (metal_nut), not everywhere.
+- **More data isn't always the fix.** 50 calibration images didn't fix wood, because the problem was a shift
+  between training and test photos. Look at the distributions before adding data.
+- **Percentile thresholds and outliers.** With more calibration images, a few unusual training images ended up in the
+  top 1% and pushed the threshold up, so screw and tile missed more defects. Review outliers before calibrating.
+- **Failures are not answers.** When the free tier's limit was hit, 7 RAG calls failed. Counting them as
+  "not answerable" would have made the abstention score look perfect for the wrong reason. Failed calls are now
+  excluded and retried; always report how many were excluded.
+- **Embeddings vs keywords, measured:** hit@1 went from 82% (BM25) to 95% (embeddings) on these questions.

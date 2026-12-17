@@ -70,3 +70,27 @@ def test_describe_gives_up_cleanly(tmp_path):
     facts = region_facts(_map_with_spot(30, 30), (64, 64))
     report, res = describe_defect(FakeLLM(["nope", "still nope"]), img, facts, "tile", view="full")
     assert not report.llm_ok and report.defect_type is None and res.error
+
+
+def test_v2_reference_view_sends_two_images(tmp_path):
+    img, ref = tmp_path / "x.png", tmp_path / "ref.png"
+    for p in (img, ref):
+        Image.fromarray((np.random.default_rng(1).random((96, 96, 3)) * 255).astype(np.uint8)).save(p)
+    facts = region_facts(_map_with_spot(30, 30), (96, 96))
+    good = json.dumps({"defect_type": "flip", "visual_description": "upside down", "confidence": "high"})
+    llm = FakeLLM([good])
+    report, _ = describe_defect(llm, img, facts, "metal_nut", view="ref_boxed_zoom", version="v2", reference_image=ref)
+    prompt, n_images, _ = llm.calls[0]
+    assert n_images == 2 and "Image 1 is a NORMAL" in prompt and "whole part" in prompt
+    assert "WHOLE nut is upside down" in prompt  # v2 definition used
+    assert report.defect_type == "flip" and report.view == "ref_boxed_zoom@v2"
+
+
+def test_ref_view_requires_reference(tmp_path):
+    import pytest
+
+    img = tmp_path / "x.png"
+    Image.fromarray(np.zeros((64, 64, 3), np.uint8)).save(img)
+    facts = region_facts(_map_with_spot(30, 30), (64, 64))
+    with pytest.raises(ValueError):
+        describe_defect(FakeLLM([]), img, facts, "tile", view="ref_boxed_zoom")
