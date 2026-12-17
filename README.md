@@ -1,10 +1,32 @@
 # Industrial Defect Copilot
 
-**An AI assistant for visual quality inspection that adapts to a new production line from a few images,
-explains defects, and recommends fixes from the factory's own documents, with a human in the loop.**
+[![tests](https://github.com/AliHaider5577/defect-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/AliHaider5577/defect-copilot/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11-blue)
+![PyTorch](https://img.shields.io/badge/PyTorch-MPS%20%7C%20CPU-ee4c2c)
+![License](https://img.shields.io/badge/code-MIT-green)
 
-> Status: complete and measured end to end: vision, few-shot adaptation, vision-LLM descriptions, RAG, agent,
-> human approval and a web app. All numbers below come from `results/`.
+**An AI assistant for visual quality inspection.** It detects defects on production parts, adapts to a new
+production line from a few normal images, explains each defect with a vision LLM, recommends fixes from the
+factory's own manuals with cited sources, and never changes a model without human approval. Runs on a MacBook Air M1.
+
+[![Demo video](docs/media/social_preview.png)](docs/media/demo.mp4)
+*90-second demo (silent, captioned): click the image above.*
+
+## Highlights (measured, see Results)
+
+| | |
+|---|---|
+| Anomaly detection (PatchCore, written from scratch) | image AUROC **0.967**, pixel AUROC **0.989** on KolektorSDD2, 52 ms per image on an M1 |
+| New production line from **5 normal images** | AUROC **0.953** vs 0.878 without adaptation (idea from my MSc thesis) |
+| Vision-LLM defect naming after error analysis | **64% → 77%** accuracy (chance 21%); a normal reference image fixed "flipped part" from 0% to 100% |
+| RAG over maintenance manuals | right section first **95%** of the time (keywords alone 82%), **0** invented citations, **100%** "I don't know" on unanswerable questions |
+| Tool-using agent | **12 / 12** tasks handled correctly, including refusing to approve models or delete data |
+| Cost discipline | normal parts use **0** LLM calls (0.2 s); a full defect report takes 2 calls (about 12 s) |
+
+**Keywords:** industrial anomaly detection, visual inspection, quality control, PatchCore, few-shot domain adaptation,
+vision-language model, multimodal LLM, RAG, hybrid search (BM25 + embeddings), LLM agent, tool calling, ReAct,
+human-in-the-loop, LLM evaluation, Gemini API, Ollama, PyTorch, SQLite, Gradio, Docker, GitHub Actions, MVTec AD,
+KolektorSDD2.
 
 ## Why this project
 
@@ -19,19 +41,25 @@ This project takes a different engineering approach:
 | Pass / fail | **PatchCore** + threshold calibrated on normal images only | Measurable, repeatable, auditable |
 | New production line | **Few-shot domain adaptation** (a few normal images) + human approval | Real lines change; nobody has thousands of labelled images |
 | Defect description | Vision LLM on the flagged region | Turns a heatmap into words an operator understands |
-| Causes and fixes | **RAG** over maintenance manuals and incident history, with citations | Answers must be traceable to a source |
+| Causes and fixes | **RAG** over maintenance manuals, with checked citations | Answers must be traceable to a source |
+| History | **SQL** over the incident log (read-only for the LLM) | Exact counts, not guesses |
 | Orchestration | **Agent** with tools (inspect, adapt, search, query log, write report) | One assistant for the operator |
-| Runs on | A MacBook (Apple MPS / CPU), local LLMs via Ollama, Claude/OpenAI optional | No GPU server needed |
+| Runs on | A MacBook (Apple MPS / CPU); Gemini free tier by default, Ollama (local), Claude or OpenAI with one setting | No GPU server needed |
 
 ## Architecture
 
 ```
-image ──► PatchCore (score, heatmap) ──► threshold ──► PASS
-                                                  └──► DEFECT ──► vision LLM description
-                                                                   │
-operator ◄── report + chat ◄── agent ◄── RAG (manuals, incidents) ─┘
-   │
-   └── "new line, here are 10 normal images" ──► adaptation tool ──► AUROC check ──► human approval ──► new model
+photo ─► PatchCore (score + heatmap) ─► calibrated threshold ─► PASS  (no LLM call)
+                                                              └─► DEFECT
+                                                                    │
+     vision LLM (defect type, with a normal reference) ◄────────────┤
+     severity (policy table QP-02) ◄────────────────────────────────┤
+     RAG over manuals (cited sections) ◄────────────────────────────┤
+     SQL over incident history + recurring-defect rule (QP-03) ◄────┘
+                                                                    │
+operator ◄── report / chat agent (tools, read-only) ◄───────────────┘
+
+"new line, here are 5 normal images" ─► few-shot adaptation ─► held-out AUROC ─► PENDING ─► human approves ─► active
 ```
 
 ## Roadmap
@@ -44,7 +72,7 @@ operator ◄── report + chat ◄── agent ◄── RAG (manuals, inciden
 - [x] Notebook 05: RAG over maintenance manuals: BM25 vs embeddings vs hybrid, product filter, checked citations, "I don't know" test
 - [x] Notebook 06: inspection workflow, tool-using chat agent (12/12), incident database, recurring-defect rule, human approval of new models
 - [x] Gradio web app (inspect, chat with the agent, approve models) and Dockerfile
-- [ ] Demo video
+- [x] Demo video ([docs/media/demo.mp4](docs/media/demo.mp4))
 
 ## Results
 
