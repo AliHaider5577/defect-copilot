@@ -12,6 +12,8 @@ factory's own manuals with cited sources, and never changes a model without huma
 [![Demo video](docs/media/social_preview.png)](docs/media/demo.mp4)
 *90-second demo (silent, captioned): click the image above.*
 
+**Full write-up with charts and FAQ:** [learnaiwithali.com/projects/industrial-defect-copilot](https://learnaiwithali.com/projects/industrial-defect-copilot/)
+
 ## Highlights (measured, see Results)
 
 | | |
